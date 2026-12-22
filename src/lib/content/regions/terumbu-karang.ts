@@ -274,16 +274,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
     color: "#7f95a6",
     assets: [],
     placeholder: true,
-    facts: [
-      {
-        id: "f-hiu-1",
-        animalId: "hiu-karang-sirip-hitam",
-        text: "Ujung sirip punggungnya berwarna hitam dan hidup di air dangkal.",
-        sourceUrl: `${ADW}/Carcharhinus_melanopterus/`,
-        checkedAt: "2026-12-22",
-        status: "unverified",
-      },
-    ],
+    facts: [],
     missions: [
       {
         id: "m-hiu-metu",

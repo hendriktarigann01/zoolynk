@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "validate:content": "node --experimental-strip-types scripts/validate-content.mts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
