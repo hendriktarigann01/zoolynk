@@ -1,27 +1,43 @@
 /**
- * Purpose: One question, level-sized big choices, hint on idle (PRD §5, §6).
+ * Purpose: Mission dispatcher — picks the right interaction per mission type (PRD §5).
  * Caller: PlayClient
- * Dependencies: ./BigButton, ../../lib/game/mission-select, ../../lib/game/adaptation
+ * Dependencies: ./missions/*, react
  * Main Exports: MissionPanel
- * Side Effects: runs an interval while mounted.
+ * Side Effects: runs an idle-hint interval while mounted.
  */
 
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { BigButton } from "@/components/ui/BigButton";
-import { buildChoices } from "@/lib/game/mission-select";
+import { useEffect, useRef } from "react";
 import { isIdleHintDue } from "@/lib/game/adaptation";
 import type { Level, Mission } from "@/lib/game/types";
+import { ChoiceMission } from "./missions/ChoiceMission";
+import { CamouflageMission } from "./missions/CamouflageMission";
+import { TrackMission } from "./missions/TrackMission";
+import { ParentMission } from "./missions/ParentMission";
+import { PhotoMission } from "./missions/PhotoMission";
+import { SoundMission } from "./missions/SoundMission";
 
-interface MissionPanelProps {
+export interface MissionViewProps {
   mission: Mission;
   level: Level;
   hintShown: boolean;
-  onHint: () => void;
   onAnswer: (choice: string) => void;
   lastChoice?: string | null;
 }
+
+interface MissionPanelProps extends MissionViewProps {
+  onHint: () => void;
+}
+
+const VIEWS = {
+  "beri-makan": ChoiceMission,
+  "cocokkan-jejak": TrackMission,
+  "antar-ke-induk": ParentMission,
+  kamuflase: CamouflageMission,
+  "mode-foto": PhotoMission,
+  "tebak-suara": SoundMission,
+} as const;
 
 export function MissionPanel({
   mission,
@@ -31,7 +47,6 @@ export function MissionPanel({
   onAnswer,
   lastChoice,
 }: MissionPanelProps) {
-  const choices = useMemo(() => buildChoices(mission, level), [mission, level]);
   const startedAt = useRef<number | null>(null);
   const hintRef = useRef(hintShown);
 
@@ -48,6 +63,8 @@ export function MissionPanel({
     return () => window.clearInterval(timer);
   }, [mission.id, onHint]);
 
+  const View = VIEWS[mission.type];
+
   return (
     <div className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-5">
       <div className="w-full max-w-sm rounded-[2rem] border-2 border-ink bg-foam p-4 shadow-[0_6px_0_0_var(--color-ink)]">
@@ -55,17 +72,13 @@ export function MissionPanel({
         {hintShown ? (
           <p className="mb-3 text-center text-base text-deep/80">{mission.hint}</p>
         ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          {choices.map((choice) => (
-            <BigButton
-              key={choice}
-              tone={lastChoice === choice ? "coral" : "plain"}
-              onClick={() => onAnswer(choice)}
-            >
-              {choice}
-            </BigButton>
-          ))}
-        </div>
+        <View
+          mission={mission}
+          level={level}
+          hintShown={hintShown}
+          onAnswer={onAnswer}
+          lastChoice={lastChoice}
+        />
       </div>
     </div>
   );

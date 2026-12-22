@@ -79,6 +79,42 @@ export interface SkillState {
 
 export type SkillMap = Record<Skill, SkillState>;
 
+export interface Session {
+  startedAt: number;
+  lastBreakAt: number;
+  reminderMinutes: number;
+  playMs: number;
+}
+
+export interface ProfileState {
+  id: string;
+  nickname: string;
+  avatar: string;
+  age: number;
+  level: Level;
+  collection: Record<string, CollectionEntry>;
+  skills: SkillMap;
+  favorites: { animals: Record<string, number>; regions: Record<string, number> };
+  session: Session;
+}
+
+export interface RootState {
+  profiles: ProfileState[];
+  activeProfileId: string;
+  parentPin: string | null;
+}
+
+export interface MissionOutcome {
+  animalId: string;
+  regionId: string;
+  missionId: string;
+  skill: Skill;
+  type: MissionType;
+  passed: boolean;
+  hintsUsed: number;
+  elapsedMs: number;
+}
+
 export interface GameState {
   age: number;
   level: Level;
@@ -89,12 +125,8 @@ export interface GameState {
   session: { startedAt: number; lastBreakAt: number; reminderMinutes: number };
 }
 
-export interface MissionOutcome {
-  animalId: string;
-  missionId: string;
-  skill: Skill;
-  type: MissionType;
-  passed: boolean;
-  hintsUsed: number;
-  elapsedMs: number;
+export interface NewProfileInput {
+  nickname: string;
+  avatar: string;
+  age: number;
 }
