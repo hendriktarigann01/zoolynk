@@ -8,11 +8,11 @@
 
 export const AVATAR_GLYPHS: Record<string, string> = {
   bintang: "★",
-  bulan: "☾",
-  ombak: "≈",
-  daun: "❧",
-  awan: "☁",
-  karang: "❋",
+  bulan: "●",
+  ombak: "◆",
+  daun: "▲",
+  awan: "⬢",
+  karang: "■",
 };
 
 export function avatarGlyph(name: string): string {

@@ -78,7 +78,8 @@ export function ParentClient() {
             inputMode="numeric"
             value={pinInput}
             onChange={(event) => setPinInput(event.target.value.replace(/\D/g, "").slice(0, 4))}
-            className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl tracking-[0.4em]"
+            placeholder="PIN 4 angka"
+            className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl"
           />
           {pinError ? <p className="mb-3 text-base font-bold text-coral">PIN salah</p> : null}
           <BigButton tone="sea" className="w-full" onClick={submitPin}>
@@ -88,8 +89,8 @@ export function ParentClient() {
       ) : (
         <>
           {parentPin === null ? (
-            <p className="mb-4 rounded-2xl border-2 border-dashed border-ink/30 p-3 text-sm text-deep/70">
-              Belum ada PIN. Tambahkan PIN 4 angka agar pengaturan ini terkunci.
+            <p className="mb-4 rounded-3xl border-2 border-ink bg-white p-4 text-base text-deep/80">
+              Belum ada PIN. Buat PIN 4 angka agar pengaturan ini terkunci.
             </p>
           ) : null}
 
@@ -146,25 +147,37 @@ export function ParentClient() {
               maxLength={12}
               className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-lg"
             />
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <span className="text-base font-bold">Umur</span>
-              <input
-                type="number"
-                min={3}
-                max={12}
-                value={age}
-                onChange={(event) => setAge(Number(event.target.value))}
-                className="w-24 rounded-2xl border-2 border-ink px-4 py-2 text-lg"
-              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Kurangi umur"
+                  className="h-12 w-12 rounded-full border-2 border-ink bg-white text-xl font-bold shadow-[0_3px_0_0_var(--color-ink)]"
+                  onClick={() => setAge((value) => Math.max(3, value - 1))}
+                >
+                  −
+                </button>
+                <span className="w-24 text-center text-lg font-bold tabular-nums">{age} tahun</span>
+                <button
+                  type="button"
+                  aria-label="Tambah umur"
+                  className="h-12 w-12 rounded-full border-2 border-ink bg-white text-xl font-bold shadow-[0_3px_0_0_var(--color-ink)]"
+                  onClick={() => setAge((value) => Math.min(12, value + 1))}
+                >
+                  +
+                </button>
+              </div>
             </div>
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 grid grid-cols-6 gap-2">
               {AVATARS.map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setAvatar(item)}
-                  className={`min-h-12 w-12 rounded-full border-2 border-ink text-xl ${
-                    avatar === item ? "bg-coral" : "bg-white"
+                  aria-label={item}
+                  className={`grid h-12 place-items-center rounded-full border-2 border-ink text-2xl ${
+                    avatar === item ? "bg-coral text-ink" : "bg-white text-ink"
                   }`}
                 >
                   {avatarGlyph(item)}
@@ -214,10 +227,10 @@ export function ParentClient() {
                   placeholder="PIN 4 angka"
                   value={newPin}
                   onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl tracking-[0.4em]"
+                  className="w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl"
                 />
                 <BigButton
-                  tone="plain"
+                  tone="sea"
                   className="w-full"
                   onClick={() => {
                     if (newPin.length !== 4) return;

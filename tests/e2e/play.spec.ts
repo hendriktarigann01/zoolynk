@@ -29,7 +29,7 @@ test("buat profil, mainkan satu misi, lihat koleksi", async ({ page }) => {
   await page.getByRole("button", { name: "Mulai" }).click();
 
   await page.getByPlaceholder("Nama panggilan").fill("Ari");
-  await page.getByRole("button", { name: "Tambah" }).click();
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
   await expect(page.getByText("★ Ari")).toBeVisible();
 
   await page.goto("/");
