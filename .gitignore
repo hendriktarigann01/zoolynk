@@ -24,6 +24,7 @@
 *.pem
 .cache/
 .eslintcache
+.hermes/
 /audio-raw/
 
 # Debug logs
