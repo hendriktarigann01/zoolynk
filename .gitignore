@@ -27,6 +27,22 @@
 .hermes/
 /audio-raw/
 
+# Local process docs & one-off asset generator scripts
+/docs/STATUS.md
+/docs/decisions.md
+/docs/plan-hutan-tropis.md
+/docs/product-requirements-document.md
+/docs/shots/
+/docs/spike-0-report.md
+/docs/ui-direction.md
+/docs/voice-script-*.md
+/scripts/build-voice-assets.mts
+/scripts/export-voice-script.mts
+/scripts/fetch-3d-assets.mts
+/scripts/fetch-card-photos.mts
+/scripts/parse-elevenlabs.mts
+/scripts/rig-and-tune-assets.mts
+
 # Debug logs
 npm-debug.log*
 yarn-debug.log*
