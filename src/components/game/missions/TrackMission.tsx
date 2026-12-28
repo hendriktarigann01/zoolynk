@@ -1,16 +1,16 @@
 /**
  * Purpose: "Cocokkan jejak" — match a track silhouette to its owner (PRD §5).
  * Caller: MissionPanel
- * Dependencies: ../../ui/BigButton, react
+ * Dependencies: ../../ui/BigButton, ./ChoiceIcon, react
  * Main Exports: TrackMission
  * Side Effects: none.
  */
 
 "use client";
 
-import { useMemo } from "react";
 import { BigButton } from "@/components/ui/BigButton";
 import type { MissionViewProps } from "../MissionPanel";
+import { ChoiceIcon } from "./ChoiceIcon";
 
 function TrackIcon({ label }: { label: string }) {
   if (label.includes("sirip")) {
@@ -28,9 +28,7 @@ function TrackIcon({ label }: { label: string }) {
   return <span className="block h-8 w-14 rounded-full border-2 border-dashed border-ink/70" />;
 }
 
-export function TrackMission({ mission, onAnswer, lastChoice }: MissionViewProps) {
-  const choices = useMemo(() => mission.options, [mission.options]);
-
+export function TrackMission({ mission, choices, onAnswer, lastChoice }: MissionViewProps) {
   return (
     <div className="rounded-3xl border-2 border-dashed border-ink/40 p-3">
       <div className="mb-3 flex justify-center">
@@ -41,9 +39,11 @@ export function TrackMission({ mission, onAnswer, lastChoice }: MissionViewProps
           <BigButton
             key={choice}
             tone={lastChoice === choice ? "coral" : "plain"}
+            className="flex items-center justify-center gap-2 px-4 text-lg"
             onClick={() => onAnswer(choice)}
           >
-            {choice}
+            <ChoiceIcon label={choice} />
+            <span>{choice}</span>
           </BigButton>
         ))}
       </div>

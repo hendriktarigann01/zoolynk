@@ -1,27 +1,21 @@
 /**
  * Purpose: "Tebak suara" — pick which animal owns the sound (PRD §5).
  * Caller: MissionPanel
- * Dependencies: ../../ui/BigButton, react
+ * Dependencies: ../../ui/BigButton, ./ChoiceIcon, react
  * Main Exports: SoundMission
  * Side Effects: none.
- *
- * Audio nyata belum ada (aset di-skip), jadi suara dimodelkan sebagai
- * tombol dengarkan yang memutar narasi TTS; misi ini juga hanya ditawarkan
- * untuk hewan yang punya aset audio (lihat requires).
  */
 
 "use client";
 
-import { useMemo } from "react";
 import { BigButton } from "@/components/ui/BigButton";
 import type { MissionViewProps } from "../MissionPanel";
+import { ChoiceIcon } from "./ChoiceIcon";
 
-export function SoundMission({ mission, onAnswer, lastChoice }: MissionViewProps) {
-  const choices = useMemo(() => mission.options, [mission.options]);
-
+export function SoundMission({ choices, onAnswer, onListen, lastChoice }: MissionViewProps) {
   return (
     <div className="flex flex-col gap-3">
-      <BigButton tone="sea" className="min-h-14 w-full text-lg" onClick={() => undefined}>
+      <BigButton tone="sea" className="min-h-14 w-full text-lg" onClick={() => onListen?.()}>
         Dengarkan
       </BigButton>
       <div className="grid grid-cols-2 gap-3">
@@ -29,9 +23,11 @@ export function SoundMission({ mission, onAnswer, lastChoice }: MissionViewProps
           <BigButton
             key={choice}
             tone={lastChoice === choice ? "coral" : "plain"}
+            className="flex items-center justify-center gap-2 px-3 text-lg"
             onClick={() => onAnswer(choice)}
           >
-            {choice}
+            <ChoiceIcon label={choice} />
+            <span>{choice}</span>
           </BigButton>
         ))}
       </div>

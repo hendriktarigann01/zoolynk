@@ -1,50 +1,33 @@
 /**
  * Purpose: Validate content before shipping — facts must be verified with source (PRD §8).
  * Caller: npm run validate:content
- * Dependencies: ../src/lib/content/regions/terumbu-karang
+ * Dependencies: ../src/lib/content/validate, ../src/lib/content/regions/terumbu-karang
  * Main Exports: none.
  * Side Effects: exits non-zero when content is invalid.
  */
 
-import { REGION_TERUMBU_ANIMALS } from "../src/lib/content/regions/terumbu-karang.ts";
+import { validateContent } from "../src/lib/content/validate.ts";
+import { REGION_HUTAN, REGION_HUTAN_ANIMALS } from "../src/lib/content/regions/hutan-tropis-asia.ts";
+import { REGION_SUNGAI, REGION_SUNGAI_ANIMALS } from "../src/lib/content/regions/sungai-danau-rawa.ts";
+import { REGION_TERUMBU, REGION_TERUMBU_ANIMALS } from "../src/lib/content/regions/terumbu-karang.ts";
 
-const problems: string[] = [];
-const warnings: string[] = [];
+const regions = [REGION_TERUMBU, REGION_HUTAN, REGION_SUNGAI];
+const animalsByRegion = {
+  [REGION_TERUMBU.id]: REGION_TERUMBU_ANIMALS,
+  [REGION_HUTAN.id]: REGION_HUTAN_ANIMALS,
+  [REGION_SUNGAI.id]: REGION_SUNGAI_ANIMALS,
+};
 
-for (const animal of REGION_TERUMBU_ANIMALS) {
-  for (const fact of animal.facts) {
-    if (fact.status === "verified" && (!fact.sourceUrl || !fact.checkedAt)) {
-      problems.push(`${animal.id}/${fact.id}: verified fact missing sourceUrl or checkedAt`);
-    }
-    if (!fact.sourceUrl.startsWith("http")) {
-      problems.push(`${animal.id}/${fact.id}: sourceUrl is not a URL`);
-    }
-  }
-  const visible = animal.facts.filter((fact) => fact.status === "verified");
-  const unverified = animal.facts.filter((fact) => fact.status !== "verified");
-  for (const fact of unverified) {
-    problems.push(`${animal.id}/${fact.id}: unverified fact must not ship (PRD §8)`);
-  }
-  if (animal.status === "published" && visible.length === 0) {
-    warnings.push(`${animal.id}: tayang tanpa fakta terverifikasi (kartu tanpa fakta)`);
-  }
-  for (const mission of animal.missions) {
-    if (!mission.options.includes(mission.answer)) {
-      problems.push(`${animal.id}/${mission.id}: answer not among options`);
-    }
-    if (mission.options.length < 2) {
-      problems.push(`${animal.id}/${mission.id}: fewer than 2 options`);
-    }
-  }
-}
-
-if (problems.length > 0) {
-  console.error("Konten tidak valid:\n" + problems.map((line) => `- ${line}`).join("\n"));
-  process.exit(1);
-}
+const { errors, warnings } = validateContent(regions, animalsByRegion);
 
 if (warnings.length > 0) {
   console.warn("Peringatan:\n" + warnings.map((line) => `- ${line}`).join("\n"));
 }
 
-console.log(`Konten valid: ${REGION_TERUMBU_ANIMALS.length} hewan diperiksa.`);
+if (errors.length > 0) {
+  console.error("Konten tidak valid:\n" + errors.map((line) => `- ${line}`).join("\n"));
+  process.exit(1);
+}
+
+const totalAnimals = Object.values(animalsByRegion).reduce((sum, list) => sum + list.length, 0);
+console.log(`Konten valid: ${totalAnimals} hewan di ${regions.length} wilayah diperiksa.`);

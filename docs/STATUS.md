@@ -1,8 +1,8 @@
 # Zoolynk — Status Proyek
 
-Dokumen kondisi nyata per 26 Desember 2026 (kode di repo `D:\project-hendrik\zoolynk`, branch `master`, bekerja lokal tanpa backend).
+Dokumen kondisi nyata per 25 Desember 2026 (kode di repo `D:\project-hendrik\zoolynk`, branch `master`).
 
-Acuan: `docs/product-requirements-document.md` (PRD v1.0).
+Acuan: `docs/product-requirements-document.md` (PRD v1.0) dan `docs/decisions.md`.
 
 ---
 
@@ -10,239 +10,50 @@ Acuan: `docs/product-requirements-document.md` (PRD v1.0).
 
 | Item | Status |
 | --- | --- |
-| Bentuk proyek | Opsi B — semua logic jalan lokal di browser (`localStorage`), tanpa Supabase |
-| Supabase | **Ditunda** (keputusan Pak Arif). Folder `supabase/` ada tapi kosong-makna: belum ada migrasi, skema, RLS |
-| Aset 3D/audio | **Di-skip**. Semua hewan pakai placeholder primitif (mesh three.js + tekstur canvas) |
-| Tahap PRD tercapai | Tahap 2 (inti permainan, 1 wilayah) + sebagian tahap 4 (orang tua) |
-| Verifikasi terakhir | `tsc` 0 error, `lint` 0, unit 12/12, e2e 2/2, `build` sukses, `validate:content` lolos 5 hewan (1 peringatan) |
+| Bentuk proyek | Hybrid Opsi 1 (ADR-001): konten terstruktur statis di repo + validasi CI; Supabase untuk Auth, Storage aset, dan 4 tabel dinamis (`parent_consents`, `child_profiles`, `progress`, `skill_levels`) |
+| Fase selesai | Fase A (Stabilisasi), Fase B (Onboarding Tamu + Siluet 3D), Fase C (Pipeline GLB/Audio + Spike `ikan-badut.glb` + Budget Gate), Fase D (Skema SQL + RLS + `src/proxy.ts` + Auth `/daftar` & `/masuk` + API + Ringkasan Orang Tua) |
+| Yang masih menunggu eksternal | 1) Uji FPS fisik di HP Android kelas menengah-bawah; 2) Jalankan `supabase/migrations/full_setup.sql` di SQL Editor Supabase (atau `DATABASE_URL` + `npm run db:migrate`) lalu `npm run db:verify`; 3) Fase E (uji 3 anak) & Fase F (deploy Vercel + kartu Lab) |
 
 ---
 
-## 2. Yang SUDAH ada (kondisi sekarang)
+## 2. Kondisi Fase C & Fase D saat ini
 
-### 2.1 Rute aplikasi
+### 2.1 Fase C & Open Map 3D — 20 Spesies, 36 Model GLB Bertekstur Realistis, & Audio Sprite
+- **Open Map 3D, Kolisi Solid, & Peta Interaktif (`src/lib/game/reef-world.ts`, `src/lib/game/reef-props.ts`, `PlayClient.tsx`, `ExplorerSub.tsx`, `WorldAnimal.tsx`, `ReefMap.tsx`):** **20 spesies** Terumbu Karang hidup bersamaan di 5 zona (*Laguna Anemon*, *Taman Koral*, *Padang Lamun*, *Gua Karang*, *Tepi Laut Dalam*) dengan gerak berenang 3D (naik/turun via `Space`/`E`/`Shift`/`Q`/`C` & tombol `Naik`/`Turun`), batas tepi halus ke kabut laut (`SOFT_EDGE_RADIUS = 64`, `REEF_RADIUS = 72`) dengan dasar laut `r=320` & prop tepi/luar, kolisi benda padat (batu, karang, kima, anemon, kapal selam, sesama hewan), serta minimap + modal peta penuh interaktif (`ReefMap`) yang menampilkan status `Belum`/`Sudah` dan navigasi ketuk.
+- **Perbaikan Misi & Mini-Game Ekosistem (`PlayClient.tsx`, `TouchJoystick.tsx`, `ForageMission.tsx`):** Mengganti misi `mode-foto` (*Jepret Foto*) dengan mini-game interaktif **Tangkap Pakan** (`tangkap-pakan` — ketuk 3 makanan alami sambil menghindari plastik/jaring/sampah laut), mengunci episode saat menekan `Misi`, dan membatasi lebar tombol `Amati {nama}` agar joystick tetap `112×112 px`.
+- **36 Model GLB Bertekstur Realistis + GPU Swim Shaders (`scripts/fetch-3d-assets.mts`, `src/lib/game/model-tuning.ts`, `AnimalModel.tsx`, `FishSchools.tsx`):** Seluruh 20 hewan utama (termasuk gurita murni `blue-ringed-octopus` tanpa tong kayu/kertas dan 10 spesies baru), 7 spesies ikan terumbu karang NPC (36 kawanan = 216 ikan bertekstur, menghapus total ikan kerucut `ConeGeometry`), paus bungkuk, ubur-ubur, koral Smithsonian, dan batu karang menggunakan model `.glb` bertekstur realistis (`CC0-1.0` / `CC-BY-4.0` / `CC-BY-3.0`, `3.88 MB` total, semua `<= 8.960` tris) dengan normalisasi orientasi `+Z` depan / `+Y` atas dan animasi renang vertex-shader GPU / skeletal `AnimationMixer`.
+- **Grafik Stylized Indie, AI Ikan Halus, HUD PlayStation, & 20 Foto 2D Asli (`Scene.tsx`, `UnderwaterAtmosphere.tsx`, `DiveTransition.tsx`, `WorldAnimal.tsx`, `AnimalModel.tsx`, `FishSchools.tsx`, `PlayClient.tsx`, `KidAvatar.tsx`):**
+  - Terumbu 3D memakai terrain pasir berkontur, *sky dome* gradasi laut, *caustics* air, *ACESFilmicToneMapping* + antialiasing, transisi menyelam (`DiveTransition`), serta menghapus cincin prototipe di bawah hewan.
+  - Ikan & NPC berenang dengan steering AI penghindar batu halus, *banking/pitch*, dan animasi seluruh anggota koloni.
+  - HUD memakai gaya PlayStation (joystick kiri, panah ikon naik/turun kanan, tombol `Amati` di tengah), ikon penuh `lucide-react`, avatar anak ilustrasi (`KidAvatar`), scrollbar kustom `.zoolynk-scroll`, kartu `Amati` & kuis yang tidak menutupi hewan 3D (dok kanan di desktop), serta **20 foto asli Wikimedia Commons** di cerita dan `/koleksi`.
+  - Rencana Map 2 (**Hutan Tropis Indonesia**) terdokumentasi di `docs/plan-hutan-tropis.md`.
+- **Pipeline Suara ElevenLabs (`docs/voice-script-elevenlabs.md`, `scripts/export-voice-script.mts`, `scripts/parse-elevenlabs.mts`, `scripts/build-voice-assets.mts`):** 55 kalimat inti (2.864 karakter, murni siap copy-paste) di-generate via ElevenLabs dan di-parse dengan Viterbi DP forced alignment (`npm run voice:parse`) menjadi **55/55 klip ElevenLabs** di audio sprite `public/assets/voice/terumbu-karang.mp3` (`737.901 bytes`), dilengkapi efek suara Web Audio bawah air (`useSfx.ts`).
+- `src/lib/content/budget.ts` & `scripts/check-budget.mts` (`npm run check:budget`) memverifikasi ukuran wilayah `< 8 MB` dan segitiga model `<= 10.000`.
+- `src/components/game/AnimalModel.tsx` memuat GLB lewat `useGLTF` / `useAnimations` dengan fallback ke `PlaceholderAnimal`.
+- `src/lib/game/useAudio.ts` menangani pemutaran audio hewan dengan fallback narasi suara.
+- `docs/asset-sources.md` & `docs/spike-0-report.md` mencatat lisensi dan metrik terukur (FPS HP fisik ditandai belum diuji).
 
-| Rute | Isi |
-| --- | --- |
-| `/` | Home: pilih profil anak (kalau >1), tombol Main / Koleksi / Orang tua. Kalau belum ada profil → tombol "Mulai" ke `/orang-tua` |
-| `/play` | Loop permainan: Cari → Amati → Misi → Koleksi, 3D placeholder, break sheet |
-| `/koleksi` | Buku koleksi: kartu hewan milik profil aktif, kartu terkunci "?" |
-| `/orang-tua` | Area orang tua: CRUD profil anak, PIN gate, slider jeda waktu, reset level per kemampuan, hapus profil |
+### 2.3 Ekspansi Multi-Dunia — 3 Wilayah, 60 Spesies, & 96 Model GLB
+- **Arsitektur Multi-Dunia (`src/lib/game/worlds/`, `WorldAtmosphere.tsx`, `WorldBackdrop.tsx`, `AmbientLife.tsx`, `ExplorerVehicle.tsx`, `WorldMap.tsx`, `WorldTransition.tsx`):** Peta dan komponen 3D kini sepenuhnya deklaratif lewat `WorldConfig` (`terumbu-karang`, `hutan-tropis-asia`, `sungai-danau-rawa`), mendukung kendaraan penjelajah berbeda (Kapal Selam, Drone Rimba, Perahu Sungai) serta gerak `swim`, `ground`, `surface`, dan `fly`.
+- **Hutan Tropis Indonesia (`hutan-tropis-asia`, 20 Spesies, `3.09 MB`):** 20 hewan rimba (*Harimau Sumatra*, *Gajah Sumatra*, *Badak Jawa*, *Beruang Madu*, *Macan Kumbang*, *Rusa Timor*, *Babi Hutan*, *Monyet Ekor Panjang*, *Komodo*, *Elang Jawa*, *Burung Tukan*, *Burung Nuri*, *Burung Hantu Hutan*, *Burung Kolibri*, *Merpati Zamrud*, *Ular Sanca Batik*, *Bunglon Hutan*, *Kupu Sayap Burung*, *Belalang Sembah*, *Lebah Hutan*), Drone penjelajah, 16 kawanan kupu-kupu, 12 kawanan burung kanopi, serta 60 kartu foto Wikimedia (`3.14 MB`).
+- **Sungai & Rawa (`sungai-danau-rawa`, 20 Spesies, `2.01 MB`):** 20 hewan perairan & rawa (*Buaya Muara*, *Ikan Arwana*, *Ikan Sumpit*, *Ikan Gurame*, *Lele Raksasa*, *Ikan Gabus*, *Ikan Pelangi Papua*, *Ikan Betok*, *Ikan Cupang*, *Ikan Koi*, *Ikan Piranha*, *Ikan Diskus*, *Ikan Manfish*, *Ikan Belalai Gajah*, *Ikan Aligator*, *Berang-Berang*, *Katak Rawa*, *Itik Belibis*, *Axolotl*, *Capung Rawa*), Perahu penjelajah di permukaan air `y = 1.65`, dan 24 kawanan ikan sungai.
+- **Naskah Suara ElevenLabs Siap Copy-Paste (`docs/voice-script-*.md`):** Diekspor murni oleh `npm run voice:export` untuk *Terumbu Batch 1* (55 baris), *Terumbu Batch 2* (50 baris), *Hutan Tropis* (101 baris), dan *Sungai & Rawa* (101 baris).
 
-### 2.2 Logika permainan (murni, ada unit test)
-
-| Berkas | Isi |
-| --- | --- |
-| `src/lib/game/adaptation.ts` | 3 sukses berturut tanpa petunjuk → naik level; 2 gagal berturut → turun (tanpa pemberitahuan); diam 15 dtk → petunjuk; `startLevelForAge` (≤4→1, 5–6→2, ≥7→3); clamp level 1–3 |
-| `src/lib/game/mission-select.ts` | `isMissionEligible` (cek `requires` aset), `selectMission` (filter level, anti-ulang misi terakhir, bobot favorit 1–4×), `buildChoices` (level 1→2 pilihan, 2→3, 3→4) |
-| `src/lib/game/profiles.ts` | Factory profil anak: nickname (maks 12), avatar, umur; `emptySkills` 5 kemampuan |
-| `src/lib/game/store.ts` | Zustand + persist localStorage (`zoolynk.state.v2`): multi profil, progres per profil, koleksi, favorit, skill, sesi (playMs, lastBreakAt, reminderMinutes), PIN |
-| `src/lib/game/avatar.ts` | Glyph avatar (★ ● ◆ ▲ ⬢ ■) |
-| `src/lib/game/useHydrated.ts` | Hindari render state persist sebelum hydration |
-| `src/lib/game/useSpeech.ts` | Narasi `speechSynthesis` bahasa `id-ID`, tombol bisu |
-
-### 2.3 Konten
-
-| Berkas | Isi |
-| --- | --- |
-| `src/lib/content/loader.ts` | `loadRegions`, `loadRegion`, `loadRegionAnimals`, `visibleFacts` (hanya `verified` + ada sumber + tanggal) |
-| `src/lib/content/regions/terumbu-karang.ts` | 1 wilayah + **5 hewan**: ikan badut, penyu hijau, gurita, bintang laut, hiu karang sirip hitam. Total **15 misi** lintas 6 tipe. Semua hewan `placeholder: true`, `assets: []` |
-
-Fakta ber-source: IUCN/ADW belum dicek lewat API; yang ada saat ini **4 hewan punya fakta `verified`** bersumber animaldiversity.org (diambil manual 22 Des 2026), hiu belum punya fakta (lihat §4).
-
-### 2.4 Komponen UI
-
-| Berkas | Isi |
-| --- | --- |
-| `components/game/Scene.tsx` | Canvas R3F, kamera, fog, cahaya, `dpr` dibatasi 1–1.6 |
-| `components/game/ReefBackdrop.tsx` | Dasar laut, batu, koral, silhouette |
-| `components/game/PlaceholderAnimal.tsx` | Ikan low-poly: tekstur strip (canvas), ekor bergerak, sirip, mata |
-| `components/game/MissionPanel.tsx` | Dispatcher per tipe misi + idle-hint timer 15 detik |
-| `components/game/missions/*.tsx` | 6 view: `ChoiceMission`, `CamouflageMission`, `TrackMission`, `ParentMission`, `PhotoMission`, `SoundMission` |
-| `components/game/BreakSheet.tsx` | Ajakan istirahat setelah batas waktu |
-| `components/ui/BigButton.tsx` | Tombol besar (min 64px), 4 tone, shadow solid |
-
-### 2.5 Skrip & tooling
-
-| Item | Isi |
-| --- | --- |
-| `npm run dev` / `build` / `start` / `lint` | Next 16.5 (Turbopack) |
-| `npm test` | Vitest, `tests/adaptation.test.ts` + `tests/mission-select.test.ts` (12 test) |
-| `npm run test:e2e` | Playwright, viewport 390×844, 2 skenario (profil→main→koleksi; PIN gate) |
-| `npm run validate:content` | Validator konten: fakta verified wajib sumber+tanggal, `unverified` dilarang tayang, jawaban harus ada di opsi, min 2 opsi |
-| `scripts/validate-content.test.ts` | File kosong sisa scaffolding — belum dipakai (lihat §4) |
-
-### 2.6 Dokumentasi
-
-| Berkas | Isi |
-| --- | --- |
-| `docs/product-requirements-document.md` | PRD v1.0 (tidak diubah) |
-| `docs/ui-direction.md` | Aturan UI anti-AI-slop: label 1–3 kata, satu aksi per layar, radius/border/shadow konsisten, larangan glassmorphism/gradient/emoji |
-| `docs/shots/*.png` | Screenshot home, play, misi |
-| `.hermes/plans/2026-12-22_164926-zoolynk-plan.md` | Rencana induk 7 fase + catatan keputusan (tanpa SYSTEM_MAP, aset skip, UI direction) |
-
-### 2.7 Keputusan yang sudah dikunci
-
-- Proyek berdiri sendiri, host sendiri, domain `zoolynk.htsolution.my.id`, hanya ditautkan dari halaman Lab portfolio (bukan digabung).
-- Tidak pakai `SYSTEM_MAP.md`.
-- Semua angka PRD bertanda **(usulan)** diadopsi: batas umur 3–4→1 / 5–6→2 / 7–12→3, jeda 20 menit (range 10–60).
-- Tanpa admin UI, tanpa mengubah kode permainan untuk menambah hewan.
-- Bahasa Indonesia saja.
+### 2.2 Fase D — Supabase Opsi 1, Auth, RLS & API
+- `supabase/migrations/0001_init.sql` & `0002_rls.sql`: 4 tabel (`parent_consents`, `child_profiles`, `progress`, `skill_levels`) dengan `parent_id` terdenormalisasi, index PRD §11, dan kebijakan RLS `parent_id = auth.uid()`.
+- `supabase/tests/rls_test.sql`: skrip uji isolasi antar akun orang tua, blokir `anon`, dan cascade hapus profil.
+- `src/lib/supabase/{config,browser,server,admin}.ts`: klien Supabase; `SUPABASE_SERVICE_ROLE_KEY` hanya di `admin.ts`.
+- `src/proxy.ts`: konvensi Next.js 16.5 pengganti `middleware.ts` untuk refresh sesi dan proteksi `/orang-tua` serta `/api/*` saat Supabase aktif (degradasi bersih ke mode tamu/lokal bila `.env.local` belum diisi).
+- `/daftar` & `/masuk`: form autentikasi orang tua, persetujuan UU PDP wajib centang sebelum daftar, dan migrasi tamu idempoten (`POST /api/guest/migrate`).
+- `POST /api/progress`: satu kiriman di akhir misi.
+- `POST/DELETE /api/parent/profile`: pengaturan orang tua & hapus profil/akun dengan re-autentikasi kata sandi.
+- `/orang-tua`: ringkasan belajar (`X / 5 hewan · Y menit`, level per kemampuan), pengaturan jeda 10–60 menit, PIN lokal, serta kontrol `Keluar` / `Hapus akun` saat login Supabase.
 
 ---
 
-## 3. Progres vs tabel tahapan PRD (sedikit demi sedikit, sejujurnya)
+## 3. Langkah Berikutnya (Fase E & Fase F)
 
-### Tahap 0 — Uji aset → **belum dikerjakan** (di-skip atas keputusan Anda)
-
-Belum ada satu GLB AI, belum ada pengukuran fps di HP, belum ada audit anatomi. Semua visual masih placeholder. Konsekuensi: target "≥30fps di HP kelas bawah" dan "≤10.000 segitiga" **belum terbukti sama sekali**.
-
-### Tahap 1 — Fondasi → **~35%**
-
-| Syarat | Status |
-| --- | --- |
-| Skema 8 tabel + RLS | ❌ belum ada (ditunda bersama Supabase) |
-| Akun orang tua (daftar/masuk) | ❌ |
-| Profil anak (nama panggilan, avatar, umur) | ✅ lokal, di `/orang-tua` |
-| Mode tamu + migrasi tamu→akun | ❌ (tidak relevan sampai ada akun) |
-| Pemilih umur saat pertama main | ✅ ada di form tambah anak (stepper + "tahun") |
-
-### Tahap 2 — Inti permainan → **~90%**
-
-| Syarat | Status |
-| --- | --- |
-| Cari → Amati → Misi → Koleksi | ✅ (Amati masih berupa tombol "Sudah", belum mekanik mendekat) |
-| Satu hewan bisa ditamatkan di HP | ⚠️ jalan di browser mobile viewport; belum diuji di HP fisik |
-| Satu wilayah dimuat 1 permintaan | ✅ (statis di bundel, 0 request jaringan) |
-| Progres dikirim di akhir misi | ✅ (tulis localStorage di `recordOutcome`) |
-
-### Tahap 3 — Terumbu karang → **~45%**
-
-| Syarat | Status |
-| --- | --- |
-| 5 hewan | ✅ |
-| 10 hewan | ❌ baru 5 |
-| 6 variasi misi | ✅ 6 view ada; `tebak-suara` belum pernah tawis karena semua hewan `assets: []` (aturan `requires: ["audio"]` sudah benar) |
-| Penyesuaian tingkat | ✅ kode + unit test; belum diuji lebih dari 1 hari sesi nyata |
-| Uji bersama anak | ❌ |
-| Muat <8MB, ≥30fps, <10k tris | ❌ belum diukur |
-
-### Tahap 4 — Orang tua → **~70%**
-
-| Syarat | Status |
-| --- | --- |
-| Ringkasan belajar | ⚠️ parsial: kartu koleksi + level terlihat, belum ada ringkasan "berapa menit, berapa hewan" |
-| Pengaturan waktu 10–60 menit | ✅ slider (step 5) |
-| Pemandu ajak istirahat, misi tak dipotong | ✅ BreakSheet muncul setelah misi selesai (`phase === "koleksi"`), bukan di tengah misi |
-| Verifikasi ulang (reauth) | ⚠️ pengganti lokal: PIN 4 angka sebelum masuk area orang tua; belum ada "minta PIN tiap aksi" |
-| Reset tingkat | ✅ per kemampuan per anak |
-| Hapus profil + seluruh data | ✅ hapus dari store; tidak ada data server yang perlu dihapus |
-
-### Tahap 5 — Rilis → **0%**
-
-Belum ada deploy, belum ada domain, belum ada PR ke portfolio, belum ada audit fakta/lisensi/privasi formal, belum ada consent UU PDP.
-
-### Tahap 6 — Perluasan → **0%**
-
-Baru 1 wilayah. 9 wilayah sisanya belum.
-
----
-
-## 4. Yang BELUM dikerjakan (daftar lengkap)
-
-### 4.1 Backend (ditunda atas permintaan Anda)
-
-- Proyek Supabase + `.env.local` (URL, anon, service key)
-- 8 migrasi tabel: `regions`, `animals`, `animal_facts`, `assets`, `missions`, `child_profiles`, `progress`, `skill_levels`
-- RLS semua tabel + uji isolasi antar akun (gate PRD tahap 1 belum bisa dibuktikan)
-- Index `parent_id`, `profile_id`, `region_id`, `animal_id`
-- `parent_id` denormalisasi di tabel anak
-- Auth Supabase (daftar/masuk/keluar), middleware rute `/orang-tua`
-- Consent orang tua (UU PDP) + layar persetujuan
-- Endpoint `POST /api/progress` (satu kiriman per misi), `POST /api/guest/migrate`
-- Service key hanya di server, tidak di bundel klien
-- Ganti `store.ts` dari localStorage ke Supabase lewat satu interface
-
-### 4.2 Konten & fakta
-
-- **Hiu karang sirip hitam belum punya fakta terverifikasi** → kartunya tayang tanpa fakta, validator memberi peringatan. Perlu Anda isi faktanya (sumber ADW kosong saat saya fetch, saya tidak mau menulis fakta tanpa sumber).
-- Sisa 5 hewan terumbu karang untuk mencapai 10.
-- 9 wilayah lain (hutan tropis Asia, sungai/danau/rawa, savana Afrika, Amazon, gurun, hutan sedang/pegunungan, kutub, Australia/Oseania, laut dalam).
-- Target 100 hewan — baru 5.
-- Fakta harus dari IUCN + ADW dengan `source_url`, `checked_at`, `status`; semua 4 fakta existing baru dari ADW.
-- Perlu pemeriksaan ketentuan penggunaan data IUCN/ADW sebelum rilis (PRD §8).
-
-### 4.3 Aset (di-skip)
-
-- 0 model GLB asli, 0 animasi (`idle`/`move`/`unique`), 0 rekaman suara hewan.
-- Belum ada bucket Storage Supabase, belum ada pipeline kompresi (Meshopt/Draco), belum ada `check-budget` ≤8MB di CI.
-- Belum ada lisensi tercatat untuk aset.
-- Narasi saat ini pakai `speechSynthesis` browser (gratis, kualitas tergantung perangkat), belum TTS pra-render.
-- Karena tidak ada audio, misi `tebak-suara` tidak pernah muncul (disengaja, sudah ada guard).
-
-### 4.4 Mekanik permainan yang masih disederhanakan
-
-- **Fase Amati** masih tombol "Sudah", belum "dekati perlahan lalu lihat perilaku" (PRD §5).
-- **Fase Cari** belum pakai suara/jejak/gerakan sebagai petunjuk; baru ketuk hewan yang terlihat.
-- Hewan yang muncul selalu `animals[0]` sesuai urutan data (index), belum dipilih acak/berdasarkan favorit wilayah.
-- Belum ada "wilayah favorit lebih sering ditawarkan" — yang ada baru favorit **hewan** dalam pemilihan misi.
-- Timer jeda: pengecekan tiap 5 detik dan baru muncul saat misi selesai; tidak ada hard-stop, anak bisa "Sebentar lagi" berulang.
-- Total `playMs` dihitung dari interval 5 detik selama `/play` terbuka (bukan waktu fokus nyata).
-
-### 4.5 Non-fungsional & QA
-
-- Belum diuji di HP Android kelas menengah-bawah (fps, memori, waktu muat pertama).
-- Belum ada ukuran bundle/aset; belum ada Lighthouse.
-- Belum ada CI (GitHub Actions) — semua perintah masih manual.
-- Belum ada uji RLS SQL (karena belum ada Supabase).
-- Belum ada uji bersama 3 anak (PRD §16).
-- Belum ada `docs/privacy-checklist.md`, `docs/perf-log.md`, `docs/asset-sources.md`, `docs/decisions.md`, `docs/region-runbook.md`, `docs/spike-0-report.md` (semua disebut di plan, belum dibuat).
-- `scripts/validate-content.test.ts` = file kosong sisa scaffolding; harus dihapus atau diisi.
-- Belum ada error boundary / loading state khusus untuk kegagalan aset (PRD §13 "tombol coba lagi" belum relevan karena aset statis).
-
-### 4.6 Rilis
-
-- Deploy (Vercel) + domain `zoolynk.htsolution.my.id` + HTTPS.
-- Kartu di `my-portfolio-v2/src/app/lab/page.tsx` (butuh `external` link, `target="_blank"`).
-- Audit fakta, audit lisensi, checklist privasi, revisi hukum UU 27/2022.
-- README masih default `create-next-app`.
-
----
-
-## 5. Risiko terbuka (jujur)
-
-| Risiko | Kenapa sekarang berisiko |
-| --- | --- |
-| Semua data di `localStorage` | Hilang kalau user bersihkan browser / ganti HP. Tidak bisa pindah perangkat. Tidak ada backup. Ini **fitur "progres anak"** yang rapuh sampai Supabase ada |
-| Tanpa aset asli | Game terlihat seperti prototipe, dan klaim "edukasi" bertumpu pada fakta teks saja |
-| `tebak-suara` tidak pernah tayang | Satu dari 6 variasi misi praktis mati sampai audio ada |
-| Hiu tanpa fakta | Kartu koleksi menampilkan teks kosong |
-| Belum ada yang diuji di HP | Angka 30fps/8MB di PRD masih asumsi |
-| PIN disimpan plaintext di localStorage | Cukup untuk pembatasan anak, bukan keamanan sungguhan |
-
----
-
-## 6. Cara menjalankan
-
-```bash
-cd D:/project-hendrik/zoolynk
-npm run dev            # dev server (playwright pakai port 3100)
-npm test               # 12 unit test
-npm run test:e2e       # 2 skenario Playwright (butuh dev server / auto-start)
-npm run lint
-npm run build
-npm run validate:content
-```
-
-Alur manual: buka `/` → "Mulai" → `/orang-tua` tambah anak → kembali → "Main".
-
----
-
-## 7. Urutan lanjut yang saya sarankan
-
-1. **Isi fakta hiu** (1 fakta verified) → validator bersih tanpa peringatan.
-2. **Supabase** (skema, RLS, auth, ganti `store.ts` di balik satu interface) — ini yang membuka gate tahap 1 dan membuat progres tidak rapuh.
-3. **Aset fase 0** (1 hewan GLB → ukur fps di HP) sebelum menambah hewan ke-6..10.
-4. **Mekanik Amati** dinaikkan dari tombol jadi pendekatan nyata (butuh sedikit 3D, bukan aset baru).
-5. **Deploy + kartu Lab** supaya ada sesuatu yang bisa dibuka orang lain.
-6. **Wilayah 2–10** dengan runbook yang sama.
+1. Sambungkan proyek Supabase (`.env.local`), jalankan `0001_init.sql`, `0002_rls.sql`, dan uji `supabase/tests/rls_test.sql`.
+2. Lakukan uji FPS di HP Android fisik + lengkapi model GLB & rekaman suara hewan asli berlisensi CC0/CC BY.
+3. Tambah hewan ke-6..10 di `terumbu-karang.ts` dan jalankan uji bersama 3 anak (`docs/user-test-log.md`).
+4. Audit UU PDP, CI GitHub Actions, deploy `zoolynk.htsolution.my.id`, dan tambahkan kartu Lab di `my-portfolio-v2`.

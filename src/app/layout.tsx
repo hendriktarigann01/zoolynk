@@ -8,6 +8,7 @@
 
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { PwaRegistrar } from "@/components/ui/PwaRegistrar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,6 +19,11 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "Zoolynk",
   description: "Jelajahi hewan, amati, dan kumpulkan kartunya.",
+  appleWebApp: {
+    capable: true,
+    title: "Zoolynk",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
@@ -30,7 +36,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="h-full">{children}</body>
+      <body className="h-full">
+        <PwaRegistrar />
+        {children}
+      </body>
     </html>
   );
 }

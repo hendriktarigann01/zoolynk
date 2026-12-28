@@ -9,9 +9,24 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { applyOutcome } from "./adaptation";
+import { applyOutcome, startLevelForAge } from "./adaptation";
 import { createProfile, emptySkills } from "./profiles";
-import type { GameState, Level, MissionOutcome, ProfileState, RootState, Skill } from "./types";
+import type {
+  AudioSettings,
+  GameState,
+  Level,
+  MissionOutcome,
+  ProfileState,
+  RootState,
+  Skill,
+} from "./types";
+
+export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  voiceVolume: 1,
+  bgmVolume: 0.45,
+  voiceMuted: false,
+  bgmMuted: false,
+};
 
 export const STORAGE_KEY = "zoolynk.state.v2";
 export const LEGACY_KEY = "zoolynk.state.v1";
@@ -47,12 +62,15 @@ function updateActive(profiles: ProfileState[], activeId: string, update: (p: Pr
 }
 
 interface GameStore extends RootState {
+  audio: AudioSettings;
   addProfile: (input: { nickname: string; avatar: string; age: number }) => void;
+  ensureGuestProfile: (age: number) => string;
   updateProfile: (id: string, patch: Partial<{ nickname: string; avatar: string; age: number }>) => void;
   deleteProfile: (id: string) => void;
   setActiveProfile: (id: string) => void;
   setAge: (age: number) => void;
   setReminderMinutes: (minutes: number) => void;
+  setAudioSettings: (patch: Partial<AudioSettings>) => void;
   selectRegion: (regionId: string) => void;
   recordOutcome: (outcome: MissionOutcome) => void;
   resetSkill: (profileId: string, skill: Skill) => void;
@@ -63,12 +81,19 @@ interface GameStore extends RootState {
   resetAll: () => void;
 }
 
+const memoryStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+  removeItem: () => undefined,
+};
+
 export const useGameStore = create<GameStore>()(
   persist(
     (set) => ({
       profiles: [],
       activeProfileId: "",
       parentPin: null,
+      audio: DEFAULT_AUDIO_SETTINGS,
 
       addProfile: (input) =>
         set((state) => {
@@ -79,6 +104,15 @@ export const useGameStore = create<GameStore>()(
           };
         }),
 
+      ensureGuestProfile: (age) => {
+        const profile = createProfile({ nickname: "Penjelajah", avatar: "bintang", age });
+        set((state) => ({
+          profiles: [...state.profiles, profile],
+          activeProfileId: profile.id,
+        }));
+        return profile.id;
+      },
+
       updateProfile: (id, patch) =>
         set((state) => ({
           profiles: state.profiles.map((profile) =>
@@ -87,7 +121,10 @@ export const useGameStore = create<GameStore>()(
                   ...profile,
                   ...patch,
                   ...(typeof patch.age === "number"
-                    ? { level: ageToLevel(patch.age), skills: emptySkills(ageToLevel(patch.age)) }
+                    ? {
+                        level: startLevelForAge(patch.age),
+                        skills: emptySkills(startLevelForAge(patch.age)),
+                      }
                     : {}),
                 }
               : profile,
@@ -111,8 +148,8 @@ export const useGameStore = create<GameStore>()(
           profiles: updateActive(state.profiles, state.activeProfileId, (profile) => ({
             ...profile,
             age,
-            level: ageToLevel(age),
-            skills: emptySkills(ageToLevel(age)),
+            level: startLevelForAge(age),
+            skills: emptySkills(startLevelForAge(age)),
           })),
         })),
 
@@ -122,6 +159,11 @@ export const useGameStore = create<GameStore>()(
             ...profile,
             session: { ...profile.session, reminderMinutes: clampReminder(minutes) },
           })),
+        })),
+
+      setAudioSettings: (patch) =>
+        set((state) => ({
+          audio: { ...(state.audio ?? DEFAULT_AUDIO_SETTINGS), ...patch },
         })),
 
       selectRegion: (regionId) =>
@@ -148,10 +190,11 @@ export const useGameStore = create<GameStore>()(
             };
             const nextSkill = applyOutcome(current, outcome);
             const previous = profile.collection[outcome.animalId];
+            const shouldUnlock = outcome.passed && outcome.unlockCollection !== false;
             return {
               ...profile,
               skills: { ...profile.skills, [outcome.skill]: nextSkill },
-              collection: outcome.passed
+              collection: shouldUnlock
                 ? {
                     ...profile.collection,
                     [outcome.animalId]: {
@@ -162,13 +205,22 @@ export const useGameStore = create<GameStore>()(
                     },
                   }
                 : profile.collection,
-              favorites: {
-                ...profile.favorites,
-                animals: {
-                  ...profile.favorites.animals,
-                  [outcome.animalId]: (profile.favorites.animals[outcome.animalId] ?? 0) + 1,
-                },
-              },
+              favorites: outcome.passed
+                ? {
+                    ...profile.favorites,
+                    animals: {
+                      ...profile.favorites.animals,
+                      [outcome.animalId]: (profile.favorites.animals[outcome.animalId] ?? 0) + 1,
+                    },
+                    missionTypes: {
+                      ...(profile.favorites.missionTypes ?? {}),
+                      [outcome.type]: (profile.favorites.missionTypes?.[outcome.type] ?? 0) + 1,
+                    },
+                  }
+                : {
+                    ...profile.favorites,
+                    missionTypes: profile.favorites.missionTypes ?? {},
+                  },
             };
           }),
         })),
@@ -219,7 +271,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: STORAGE_KEY,
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => (typeof window !== "undefined" ? window.localStorage : memoryStorage)),
       migrate: (persisted, version) => {
         if (version < 2) {
           const legacy = migrateLegacy();
@@ -230,12 +282,6 @@ export const useGameStore = create<GameStore>()(
     },
   ),
 );
-
-export function ageToLevel(age: number): Level {
-  if (age <= 4) return 1;
-  if (age <= 6) return 2;
-  return 3;
-}
 
 export function currentProfile(state: RootState): ProfileState | null {
   return state.profiles.find((profile) => profile.id === state.activeProfileId) ?? null;

@@ -8,6 +8,20 @@
 
 export type RegionStatus = "draft" | "published";
 export type AssetKind = "model" | "animation" | "audio" | "voice";
+export type AnimalSilhouette =
+  | "fish"
+  | "turtle"
+  | "octopus"
+  | "starfish"
+  | "shark"
+  | "manta"
+  | "seahorse"
+  | "dolphin"
+  | "mammal"
+  | "bird"
+  | "reptile"
+  | "amphibian"
+  | "insect";
 export type Skill = "search" | "hearing" | "matching" | "recognizing" | "observing";
 export type MissionType =
   | "kamuflase"
@@ -15,7 +29,15 @@ export type MissionType =
   | "cocokkan-jejak"
   | "beri-makan"
   | "antar-ke-induk"
-  | "mode-foto";
+  | "tangkap-pakan"
+  | "cari-kamuflase"
+  | "ikuti-jejak";
+
+export const MINI_GAME_TYPES: ReadonlySet<MissionType> = new Set([
+  "tangkap-pakan",
+  "cari-kamuflase",
+  "ikuti-jejak",
+]);
 
 export type Level = 1 | 2 | 3;
 
@@ -28,6 +50,12 @@ export interface Region {
   palette: string;
 }
 
+export interface StoryBeat {
+  id: string;
+  title: string;
+  text: string;
+}
+
 export interface Animal {
   id: string;
   regionId: string;
@@ -36,6 +64,13 @@ export interface Animal {
   status: "draft" | "published";
   tagline: string;
   color: string;
+  silhouette: AnimalSilhouette;
+  cardImageUrl?: string;
+  story?: StoryBeat[];
+  modelUrl?: string;
+  targetSize?: number;
+  colonyCount?: number;
+  audioUrl?: string;
   assets: AssetKind[];
   facts: Fact[];
   missions: Mission[];
@@ -94,14 +129,26 @@ export interface ProfileState {
   level: Level;
   collection: Record<string, CollectionEntry>;
   skills: SkillMap;
-  favorites: { animals: Record<string, number>; regions: Record<string, number> };
+  favorites: {
+    animals: Record<string, number>;
+    regions: Record<string, number>;
+    missionTypes?: Record<string, number>;
+  };
   session: Session;
+}
+
+export interface AudioSettings {
+  voiceVolume: number;
+  bgmVolume: number;
+  voiceMuted: boolean;
+  bgmMuted: boolean;
 }
 
 export interface RootState {
   profiles: ProfileState[];
   activeProfileId: string;
   parentPin: string | null;
+  audio?: AudioSettings;
 }
 
 export interface MissionOutcome {
@@ -113,6 +160,7 @@ export interface MissionOutcome {
   passed: boolean;
   hintsUsed: number;
   elapsedMs: number;
+  unlockCollection?: boolean;
 }
 
 export interface GameState {

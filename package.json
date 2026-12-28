@@ -9,7 +9,15 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "validate:content": "node --experimental-strip-types scripts/validate-content.mts"
+    "validate:content": "node --experimental-strip-types scripts/validate-content.mts",
+    "check:budget": "node --experimental-strip-types scripts/check-budget.mts",
+    "build:3d": "node --experimental-strip-types scripts/fetch-3d-assets.mts",
+    "build:cards": "node --experimental-strip-types scripts/fetch-card-photos.mts",
+    "build:voice": "node --experimental-strip-types scripts/build-voice-assets.mts",
+    "voice:export": "node --experimental-strip-types scripts/export-voice-script.mts",
+    "voice:parse": "node --experimental-strip-types scripts/parse-elevenlabs.mts",
+    "db:migrate": "node --experimental-strip-types scripts/db-migrate.mts",
+    "db:verify": "node --experimental-strip-types scripts/db-verify.mts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -17,6 +25,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

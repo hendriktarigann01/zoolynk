@@ -27,7 +27,7 @@ export function createProfile(input: { nickname: string; avatar: string; age: nu
     level,
     collection: {},
     skills: emptySkills(level),
-    favorites: { animals: {}, regions: {} },
+    favorites: { animals: {}, regions: {}, missionTypes: {} },
     session: { startedAt: Date.now(), lastBreakAt: Date.now(), reminderMinutes: 20, playMs: 0 },
   };
 }

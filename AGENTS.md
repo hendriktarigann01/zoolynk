@@ -15,3 +15,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Development & Coding Principles (Antigravity & Agents Guidelines)
+
+These rules MUST be respected and applied in every task, refactoring, and conversation:
+
+1. **DRY & Clean Code:**
+   - Ekstrak logika berulang ke helper atau custom hook terpisah.
+   - Gunakan penamaan variabel dan fungsi yang jelas dan self-documenting.
+   - Eliminasi duplikasi kode (*duplicate code*).
+   - Gunakan *early-return pattern* untuk meminimalkan *nested if-else*.
+
+2. **Komentar Secukupnya (No Obvious Comments):**
+   - JANGAN menulis komentar untuk hal-hal yang sudah jelas terbaca dari kode (contoh buruk: `// fetch user data`, `// return result`, `// handle click`).
+   - Tulis komentar HANYA untuk menjelaskan alasan teknis non-obvious ("WHY", bukan "WHAT"), algoritma kompleks, atau workaround khusus.
+
+3. **KISS & YAGNI:**
+   - Buat solusi yang paling sederhana, bersih, dan efektif.
+   - Hindari *over-engineering* atau membuat abstraksi berlebih untuk kebutuhan yang belum ada.
+
+4. **Robustness & Integrity:**
+   - Tangani error dan *edge cases* secara defensif.
+   - Jaga integritas fitur, arsitektur, dan kode yang sudah berjalan dengan baik.
+
+5. **Dead Code Cleanup:**
+   - Hapus kode, import, variabel, fungsi, komponen, logic, serta styling yang sudah tidak digunakan atau tidak memiliki kontribusi terhadap aplikasi.
