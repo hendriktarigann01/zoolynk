@@ -7,11 +7,12 @@
  */
 
 import { Suspense } from "react";
+import { PageLoader } from "@/components/ui/PageLoader";
 import { LoginClient } from "./LoginClient";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader />}>
       <LoginClient />
     </Suspense>
   );

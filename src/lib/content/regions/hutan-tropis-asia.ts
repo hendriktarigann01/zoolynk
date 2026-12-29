@@ -78,7 +78,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Harimau Sumatra berlatih menerkam makanannya!",
+        "prompt": "Ayo temukan Harimau Sumatra yang sedang bersembunyi!",
         "options": [
           "Rusa & Babi Hutan",
           "Plastik",
@@ -86,7 +86,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Rusa & Babi Hutan",
-        "hint": "Ketuk 3 gelembung rusa & babi hutan, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -185,7 +185,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Kumpulkan daun segar dan buah hutan untuk Gajah Sumatra!",
+        "prompt": "Bantu Gajah Sumatra memilih jalur aman!",
         "options": [
           "Daun & Buah Hutan",
           "Plastik",
@@ -193,7 +193,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Daun & Buah Hutan",
-        "hint": "Ketuk 3 gelembung daun & buah hutan, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -292,7 +292,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Badak Jawa mengumpulkan tunas daun dan ranting muda!",
+        "prompt": "Bantu Badak Jawa memilih jalur aman!",
         "options": [
           "Tunas Daun Muda",
           "Plastik",
@@ -300,7 +300,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Tunas Daun Muda",
-        "hint": "Ketuk 3 gelembung tunas daun muda, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -399,7 +399,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Ayo kumpulkan madu hutan dan serangga lezat untuk Beruang Madu!",
+        "prompt": "Bantu Beruang Madu memilih jalur aman!",
         "options": [
           "Madu & Serangga",
           "Plastik",
@@ -407,7 +407,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Madu & Serangga",
-        "hint": "Ketuk 3 gelembung madu & serangga, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -506,7 +506,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Macan Kumbang berburu mangsa di senja hutan!",
+        "prompt": "Ayo temukan Macan Kumbang yang sedang bersembunyi!",
         "options": [
           "Tikus & Kancil Hutan",
           "Plastik",
@@ -514,7 +514,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Tikus & Kancil Hutan",
-        "hint": "Ketuk 3 gelembung tikus & kancil hutan, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -613,7 +613,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Kumpulkan rumput hijau dan daun segar untuk Rusa Timor!",
+        "prompt": "Bantu Rusa Timor memilih jalur aman!",
         "options": [
           "Rumput & Daun Segar",
           "Plastik",
@@ -621,7 +621,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Rumput & Daun Segar",
-        "hint": "Ketuk 3 gelembung rumput & daun segar, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -720,7 +720,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Gali akar, umbi, dan buah jatuh untuk Babi Hutan!",
+        "prompt": "Bantu Babi Hutan memilih jalur aman!",
         "options": [
           "Akar & Buah Hutan",
           "Plastik",
@@ -728,7 +728,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Akar & Buah Hutan",
-        "hint": "Ketuk 3 gelembung akar & buah hutan, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -827,7 +827,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Petik buah hutan dan serangga kecil untuk Monyet Ekor Panjang!",
+        "prompt": "Bantu Monyet Ekor Panjang memilih jalur aman!",
         "options": [
           "Buah & Biji Hutan",
           "Plastik",
@@ -835,7 +835,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Buah & Biji Hutan",
-        "hint": "Ketuk 3 gelembung buah & biji hutan, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -934,7 +934,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Komodo melacak makanannya dengan penciuman tajam!",
+        "prompt": "Ayo temukan Komodo yang sedang bersembunyi!",
         "options": [
           "Daging & Rusa",
           "Plastik",
@@ -942,7 +942,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Daging & Rusa",
-        "hint": "Ketuk 3 gelembung daging & rusa, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1362,7 +1362,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Burung Hantu berburu di keheningan malam hutan!",
+        "prompt": "Ayo temukan Burung Hantu Hutan yang sedang bersembunyi!",
         "options": [
           "Tikus & Serangga Malam",
           "Plastik",
@@ -1370,7 +1370,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Tikus & Serangga Malam",
-        "hint": "Ketuk 3 gelembung tikus & serangga malam, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1576,7 +1576,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Kumpulkan biji-bijian dan buah jatuh untuk Merpati Zamrud!",
+        "prompt": "Bantu Merpati Zamrud memilih jalur aman!",
         "options": [
           "Biji & Buah Jatuh",
           "Plastik",
@@ -1584,7 +1584,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Biji & Buah Jatuh",
-        "hint": "Ketuk 3 gelembung biji & buah jatuh, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -1683,7 +1683,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Ular Sanca menemukan mangsa kecilnya di senja hutan!",
+        "prompt": "Ayo temukan Ular Sanca Batik yang sedang bersembunyi!",
         "options": [
           "Tikus & Burung Kecil",
           "Plastik",
@@ -1691,7 +1691,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Tikus & Burung Kecil",
-        "hint": "Ketuk 3 gelembung tikus & burung kecil, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1790,7 +1790,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Tangkap serangga dengan lidah cepat milik Bunglon Hutan!",
+        "prompt": "Ayo temukan Bunglon Hutan yang sedang bersembunyi!",
         "options": [
           "Belalang & Serangga",
           "Plastik",
@@ -1798,7 +1798,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Belalang & Serangga",
-        "hint": "Ketuk 3 gelembung belalang & serangga, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -2004,7 +2004,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Belalang Sembah menyergap serangga kecil di daun!",
+        "prompt": "Ayo temukan Belalang Sembah yang sedang bersembunyi!",
         "options": [
           "Lalat & Serangga Kecil",
           "Plastik",
@@ -2012,7 +2012,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Lalat & Serangga Kecil",
-        "hint": "Ketuk 3 gelembung lalat & serangga kecil, hindari sampah.",
+        "hint": "Periksa semak, dedaunan, atau pohon selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {

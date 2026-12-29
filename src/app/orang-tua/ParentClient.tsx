@@ -8,13 +8,16 @@
 
 "use client";
 
-import { ArrowLeft, Award, BarChart3, Lock, MessageCircle, Minus, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Award, BarChart3, HelpCircle, Lock, MessageCircle, Minus, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BigButton } from "@/components/ui/BigButton";
 import { DevCredit } from "@/components/ui/DevCredit";
+import { GuideModal } from "@/components/ui/GuideModal";
 import { KidAvatar } from "@/components/ui/KidAvatar";
+import { PageLoader } from "@/components/ui/PageLoader";
+import { PinDotsInput } from "@/components/ui/PinDotsInput";
 import { loadRegionAnimals, loadRegions } from "@/lib/content/loader";
 import { buildParentInsights } from "@/lib/game/parent-insights";
 import { AVATARS } from "@/lib/game/profiles";
@@ -32,6 +35,13 @@ const SKILL_LABELS: Record<Skill, string> = {
   recognizing: "Mengenali",
   observing: "Mengamati",
 };
+
+const ADULT_CHALLENGES = [
+  { q: "6 × 4", a: "24" },
+  { q: "7 × 3", a: "21" },
+  { q: "8 × 4", a: "32" },
+  { q: "9 × 3", a: "27" },
+] as const;
 
 export function ParentClient() {
   const router = useRouter();
@@ -63,6 +73,13 @@ export function ParentClient() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [adultVerified, setAdultVerified] = useState(() => verifiedBanner);
+  const [adultChallenge] = useState(
+    () => ADULT_CHALLENGES[Math.floor(Math.random() * ADULT_CHALLENGES.length)],
+  );
+  const [adultAnswer, setAdultAnswer] = useState("");
+  const [adultError, setAdultError] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const syncedOnMountRef = useRef(false);
 
   const regions = useMemo(() => loadRegions(), []);
@@ -106,9 +123,10 @@ export function ParentClient() {
     });
   }, [configured]);
 
-  if (!hydrated) return <main className="h-full" />;
+  if (!hydrated) return <PageLoader label="Memuat area orang tua..." />;
 
   const needsPin = parentPin !== null && !unlocked;
+  const needsAdultGate = parentPin === null && !adultVerified;
 
   function submitPin() {
     if (pinInput === parentPin) {
@@ -118,6 +136,16 @@ export function ParentClient() {
       setPinError(true);
     }
     setPinInput("");
+  }
+
+  function submitAdultGate() {
+    if (adultAnswer.trim() === adultChallenge.a) {
+      setAdultVerified(true);
+      setAdultError(false);
+    } else {
+      setAdultError(true);
+    }
+    setAdultAnswer("");
   }
 
   async function handleSignOut() {
@@ -159,7 +187,14 @@ export function ParentClient() {
           <span>Kembali</span>
         </Link>
         <h1 className="text-2xl font-black">Orang tua</h1>
-        <span className="w-16" />
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-white px-3 text-xs font-extrabold text-ink"
+        >
+          <HelpCircle className="h-4 w-4 text-sea" />
+          <span>Panduan</span>
+        </button>
       </div>
 
       {verifiedBanner ? (
@@ -171,17 +206,44 @@ export function ParentClient() {
       {needsPin ? (
         <section className="rounded-3xl border-2 border-ink bg-white p-5">
           <p className="mb-3 text-lg font-bold">Masukkan PIN</p>
-          <input
-            type="password"
-            inputMode="numeric"
-            value={pinInput}
-            onChange={(event) => setPinInput(event.target.value.replace(/\D/g, "").slice(0, 4))}
-            placeholder="PIN 4 angka"
-            className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl"
-          />
+          <div className="mb-3">
+            <PinDotsInput
+              value={pinInput}
+              onChange={setPinInput}
+              placeholder="PIN 4 angka"
+              ariaLabel="Masukkan PIN 4 angka"
+            />
+          </div>
           {pinError ? <p className="mb-3 text-base font-bold text-coral">PIN salah</p> : null}
           <BigButton tone="sea" className="w-full" onClick={submitPin}>
             Buka
+          </BigButton>
+        </section>
+      ) : needsAdultGate ? (
+        <section className="rounded-3xl border-2 border-ink bg-white p-5 shadow-[0_6px_0_0_var(--color-ink)]">
+          <p className="mb-1 text-lg font-black text-ink">Verifikasi Orang Tua</p>
+          <p className="mb-4 text-sm leading-relaxed text-deep/80">
+            Area ini khusus orang tua/wali. Jawab hitungan singkat di bawah untuk masuk, lalu buat
+            PIN 4 angka agar pengaturan terkunci.
+          </p>
+          <p className="mb-3 rounded-2xl border border-ink/20 bg-foam py-3 text-center text-2xl font-black text-ink">
+            {adultChallenge.q} = ?
+          </p>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={adultAnswer}
+            onChange={(event) => setAdultAnswer(event.target.value.replace(/\D/g, "").slice(0, 3))}
+            placeholder="Jawaban"
+            aria-label="Jawaban verifikasi orang tua"
+            className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-center text-2xl font-bold"
+          />
+          {adultError ? (
+            <p className="mb-3 text-sm font-bold text-coral">Jawaban belum tepat, coba lagi.</p>
+          ) : null}
+          <BigButton tone="sea" className="w-full" onClick={submitAdultGate}>
+            Buka Area Orang Tua
           </BigButton>
         </section>
       ) : (
@@ -389,13 +451,23 @@ export function ParentClient() {
                 </div>
 
                 <div className="mb-4">
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <p className="text-sm font-extrabold text-ink">Kekuatan Kemampuan</p>
-                    <span className="text-xs font-bold text-leaf">
-                      Menonjol: {insights.strongestSkill.label}
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-sm font-extrabold text-ink">Perkembangan Latihan</p>
+                    <span
+                      className={`text-xs font-bold ${
+                        insights.hasPracticedData ? "text-leaf" : "text-deep/60"
+                      }`}
+                    >
+                      {insights.hasPracticedData
+                        ? `Paling sering: ${insights.strongestSkill.label}`
+                        : "Belum ada misi selesai"}
                     </span>
                   </div>
-                  <div className="space-y-1.5">
+                  <p className="mb-2 text-[11px] font-semibold text-deep/65">
+                    Level tantangan awal Lv {insights.startingLevel} (sesuai umur anak) dan naik
+                    bertahap seiring latihan.
+                  </p>
+                  <div className="space-y-2">
                     {insights.skillRows.map((row) => (
                       <div key={row.skill} className="flex items-center gap-2 text-xs font-bold">
                         <span className="w-24 shrink-0 text-deep/80">{row.label}</span>
@@ -405,7 +477,9 @@ export function ParentClient() {
                             style={{ width: `${row.pct}%` }}
                           />
                         </div>
-                        <span className="w-8 text-right text-ink">Lv {row.level}</span>
+                        <span className="w-24 text-right text-[11px] text-ink">
+                          {row.practiced}× · Lv {row.level}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -458,14 +532,11 @@ export function ParentClient() {
 
           {parentPin === null ? (
               <div className="flex flex-col gap-3">
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="PIN 4 angka"
+                <PinDotsInput
                   value={newPin}
-                  onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="w-full rounded-2xl border-2 border-ink px-4 py-3 text-2xl"
+                  onChange={setNewPin}
+                  placeholder="PIN 4 angka"
+                  ariaLabel="Buat PIN 4 angka"
                 />
                 <BigButton
                   tone="sea"
@@ -473,6 +544,7 @@ export function ParentClient() {
                   onClick={() => {
                     if (newPin.length !== 4) return;
                     setParentPin(newPin);
+                    setUnlocked(true);
                     setNewPin("");
                   }}
                 >
@@ -531,6 +603,7 @@ export function ParentClient() {
           <DevCredit variant="card" />
         </>
       )}
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </main>
   );
 }

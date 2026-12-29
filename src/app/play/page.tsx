@@ -10,6 +10,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoader } from "@/components/ui/PageLoader";
 import { PlayClient } from "./PlayClient";
 import { loadRegions } from "@/lib/content/loader";
 
@@ -29,7 +30,7 @@ function PlayRoute() {
 
 export default function PlayPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader label="Menyiapkan petualangan..." />}>
       <PlayRoute />
     </Suspense>
   );

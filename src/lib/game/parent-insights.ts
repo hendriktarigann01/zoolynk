@@ -24,6 +24,7 @@ export interface SkillRow {
   level: number;
   pct: number;
   streakSuccess: number;
+  practiced: number;
 }
 
 export interface ParentInsights {
@@ -32,6 +33,8 @@ export interface ParentInsights {
   skillRows: SkillRow[];
   strongestSkill: SkillRow;
   growthSkill: SkillRow;
+  hasPracticedData: boolean;
+  startingLevel: number;
   badgesEarned: number;
   badgesTotal: number;
   dailyGoal: { doneToday: number; target: number; completed: boolean };
@@ -82,21 +85,29 @@ export function buildParentInsights(
     const state = profile.skills[skill];
     const level = state?.level ?? profile.level;
     const streakSuccess = state?.streakSuccess ?? 0;
-    const pct = Math.min(100, Math.round(((level - 1) / 2) * 70 + Math.min(3, streakSuccess) * 10));
+    const practiced = state?.practiced ?? streakSuccess;
+    // Start bar at 0% until the child actually practices this skill
+    const pct =
+      practiced === 0
+        ? 0
+        : Math.min(100, Math.round(Math.min(6, practiced) * 12 + ((level - 1) / 2) * 28));
     return {
       skill,
       label: SKILL_NAMES[skill],
       level,
-      pct: Math.max(18, pct),
+      pct,
       streakSuccess,
+      practiced,
     };
   });
 
   const sortedSkills = [...skillRows].sort(
-    (a, b) => b.level - a.level || b.streakSuccess - a.streakSuccess,
+    (a, b) =>
+      b.practiced - a.practiced || b.level - a.level || b.streakSuccess - a.streakSuccess,
   );
   const strongestSkill = sortedSkills[0];
   const growthSkill = sortedSkills[sortedSkills.length - 1];
+  const hasPracticedData = skillRows.some((row) => row.practiced > 0);
 
   const badges = evaluateBadges(collection, profile.memoryStats);
   const badgesEarned = badges.filter((b) => b.earned).length;
@@ -135,6 +146,8 @@ export function buildParentInsights(
     skillRows,
     strongestSkill,
     growthSkill,
+    hasPracticedData,
+    startingLevel: profile.level,
     badgesEarned,
     badgesTotal: badges.length,
     dailyGoal,

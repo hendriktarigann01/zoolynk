@@ -19,13 +19,14 @@ export function startLevelForAge(age: number): Level {
 }
 
 export function emptySkillState(level: Level): SkillState {
-  return { level, streakSuccess: 0, streakFail: 0 };
+  return { level, streakSuccess: 0, streakFail: 0, practiced: 0 };
 }
 
 export function applyOutcome(
   current: SkillState,
   outcome: { passed: boolean; hintsUsed: number },
 ): SkillState {
+  const practiced = (current.practiced ?? 0) + 1;
   if (!outcome.passed) {
     const streakFail = current.streakFail + 1;
     const drops = streakFail >= FAIL_STREAK_TO_LEVEL_DOWN && current.level > 1;
@@ -33,6 +34,7 @@ export function applyOutcome(
       level: drops ? ((current.level - 1) as Level) : current.level,
       streakFail: drops ? 0 : streakFail,
       streakSuccess: 0,
+      practiced,
     };
   }
 
@@ -43,6 +45,7 @@ export function applyOutcome(
     level: rises ? ((current.level + 1) as Level) : current.level,
     streakSuccess: rises ? 0 : streakSuccess,
     streakFail: 0,
+    practiced,
   };
 }
 

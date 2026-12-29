@@ -78,7 +78,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Buaya Muara berburu ikan dan kepiting di muara sungai!",
+        "prompt": "Ayo temukan Buaya Muara yang sedang bersembunyi!",
         "options": [
           "Ikan & Kepiting Rawa",
           "Plastik",
@@ -86,7 +86,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Ikan & Kepiting Rawa",
-        "hint": "Ketuk 3 gelembung ikan & kepiting rawa, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -185,7 +185,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Lompat bersama Ikan Arwana menangkap serangga dan ikan kecil!",
+        "prompt": "Bantu Ikan Arwana memilih jalur aman!",
         "options": [
           "Serangga & Ikan Kecil",
           "Plastik",
@@ -193,7 +193,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Serangga & Ikan Kecil",
-        "hint": "Ketuk 3 gelembung serangga & ikan kecil, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -613,7 +613,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Ikan Gabus menangkap katak kecil dan ikan di rawa!",
+        "prompt": "Ayo temukan Ikan Gabus yang sedang bersembunyi!",
         "options": [
           "Ikan Kecil & Katak",
           "Plastik",
@@ -621,7 +621,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Ikan Kecil & Katak",
-        "hint": "Ketuk 3 gelembung ikan kecil & katak, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -827,7 +827,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Ikan Betok mencari cacing dan serangga di rawa!",
+        "prompt": "Ayo temukan Ikan Betok yang sedang bersembunyi!",
         "options": [
           "Cacing & Serangga Air",
           "Plastik",
@@ -835,7 +835,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Cacing & Serangga Air",
-        "hint": "Ketuk 3 gelembung cacing & serangga air, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -934,7 +934,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Tangkap jentik nyamuk dan kutu air untuk Ikan Cupang!",
+        "prompt": "Bantu Ikan Cupang memilih jalur aman!",
         "options": [
           "Larva Nyamuk & Kutu Air",
           "Plastik",
@@ -942,7 +942,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Larva Nyamuk & Kutu Air",
-        "hint": "Ketuk 3 gelembung larva nyamuk & kutu air, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1041,7 +1041,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Beri makan tumbuhan air dan cacing kecil untuk Ikan Koi!",
+        "prompt": "Bantu Ikan Koi memilih jalur aman!",
         "options": [
           "Alga & Cacing Air",
           "Plastik",
@@ -1049,7 +1049,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Alga & Cacing Air",
-        "hint": "Ketuk 3 gelembung alga & cacing air, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1255,7 +1255,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Kumpulkan cacing air dan udang renik untuk Ikan Diskus!",
+        "prompt": "Ayo temukan Ikan Diskus yang sedang bersembunyi!",
         "options": [
           "Cacing & Udang Renik",
           "Plastik",
@@ -1263,7 +1263,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Cacing & Udang Renik",
-        "hint": "Ketuk 3 gelembung cacing & udang renik, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1362,7 +1362,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Ikan Manfish menangkap serangga air dan udang kecil!",
+        "prompt": "Ayo temukan Ikan Manfish yang sedang bersembunyi!",
         "options": [
           "Udang Kecil & Larva",
           "Plastik",
@@ -1370,7 +1370,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Udang Kecil & Larva",
-        "hint": "Ketuk 3 gelembung udang kecil & larva, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1683,7 +1683,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Bantu Berang-Berang menangkap kepiting dan ikan kecil!",
+        "prompt": "Bantu Berang-Berang memilih jalur aman!",
         "options": [
           "Kepiting & Ikan Sungai",
           "Plastik",
@@ -1691,7 +1691,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Kepiting & Ikan Sungai",
-        "hint": "Ketuk 3 gelembung kepiting & ikan sungai, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1790,7 +1790,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "cari-kamuflase",
         "skill": "observing",
         "level": 1,
-        "prompt": "Lompat dan tangkap nyamuk serta serangga rawa bersama Katak!",
+        "prompt": "Ayo temukan Katak Rawa yang sedang bersembunyi!",
         "options": [
           "Nyamuk & Serangga Rawa",
           "Plastik",
@@ -1798,7 +1798,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Nyamuk & Serangga Rawa",
-        "hint": "Ketuk 3 gelembung nyamuk & serangga rawa, hindari sampah.",
+        "hint": "Periksa teratai, akar bakau, atau rumput air selama 3 ronde sampai ketemu.",
         "requires": []
       },
       {
@@ -1897,7 +1897,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Kumpulkan biji tumbuhan air dan siput kecil untuk Itik Belibis!",
+        "prompt": "Bantu Itik Belibis memilih jalur aman!",
         "options": [
           "Biji Air & Siput Kecil",
           "Plastik",
@@ -1905,7 +1905,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Biji Air & Siput Kecil",
-        "hint": "Ketuk 3 gelembung biji air & siput kecil, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -2004,7 +2004,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
         "type": "ikuti-jejak",
         "skill": "observing",
         "level": 1,
-        "prompt": "Cari cacing air dan udang kecil di dasar danau untuk Axolotl!",
+        "prompt": "Bantu Axolotl memilih jalur aman!",
         "options": [
           "Cacing & Udang Kecil",
           "Plastik",
@@ -2012,7 +2012,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Cacing & Udang Kecil",
-        "hint": "Ketuk 3 gelembung cacing & udang kecil, hindari sampah.",
+        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {

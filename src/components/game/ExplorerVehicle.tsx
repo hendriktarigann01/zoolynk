@@ -43,6 +43,7 @@ interface ExplorerVehicleProps {
   playerYawRef: MutableRefObject<number>;
   solidsRef: MutableRefObject<Record<string, Obstacle>>;
   frozen: boolean;
+  visible?: boolean;
 }
 
 const SPEED = 11.5;
@@ -76,6 +77,7 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
   playerYawRef,
   solidsRef,
   frozen,
+  visible = true,
 }: ExplorerVehicleProps) {
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -221,7 +223,7 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
     }
 
     if (trailRef.current) {
-      trailRef.current.visible = moving || Math.abs(vy) > 0.5;
+      trailRef.current.visible = visible && (moving || Math.abs(vy) > 0.5);
       trailRef.current.position.z = -1.2 - ((t * 2.0) % 0.9);
     }
   });
@@ -230,7 +232,7 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
     world.explorerEffect === "glow" ? "#ffe484" : world.explorerEffect === "wake" ? "#dff7fa" : "#f4fbf8";
 
   return (
-    <group ref={groupRef} position={world.playerStart}>
+    <group ref={groupRef} position={world.playerStart} visible={visible}>
       <group ref={bodyRef}>
         <Suspense fallback={<VehicleFallback />}>
           <VehicleMesh modelUrl={world.explorerModelUrl} size={world.explorerSize} />

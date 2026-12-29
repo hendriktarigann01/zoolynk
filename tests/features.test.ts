@@ -122,10 +122,16 @@ describe("parent-insights", () => {
     for (const r of regions) {
       byRegion[r.id] = loadRegionAnimals(r.id);
     }
+    const fresh = createProfile({ nickname: "Baru", avatar: "bulan", age: 6 });
+    const freshInsights = buildParentInsights(fresh, regions, byRegion);
+    expect(freshInsights.hasPracticedData).toBe(false);
+    expect(freshInsights.skillRows.every((row) => row.pct === 0)).toBe(true);
+
     const profile = createProfile({ nickname: "Nadia", avatar: "bintang", age: 6 });
     profile.favorites.regions["hutan-tropis-asia"] = 4;
     profile.skills.observing.level = 3;
     profile.skills.observing.streakSuccess = 2;
+    profile.skills.observing.practiced = 4;
     profile.collection["harimau-sumatra"] = {
       animalId: "harimau-sumatra",
       regionId: "hutan-tropis-asia",
@@ -135,7 +141,9 @@ describe("parent-insights", () => {
 
     const insights = buildParentInsights(profile, regions, byRegion);
     expect(insights.favoriteBiome?.id).toBe("hutan-tropis-asia");
+    expect(insights.hasPracticedData).toBe(true);
     expect(insights.strongestSkill.skill).toBe("observing");
+    expect(insights.strongestSkill.practiced).toBe(4);
     expect(insights.badgesEarned).toBe(1);
     expect(insights.conversationStarters[0]).toContain("Harimau Sumatra");
   });

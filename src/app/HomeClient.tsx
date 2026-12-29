@@ -1,7 +1,7 @@
 /**
- * Purpose: Home — guest age onboarding, centered logo, profile dropdown switcher, region picker (PRD §4, §5).
+ * Purpose: Home — guest age onboarding, centered logo, parent context & guide, profile dropdown, region picker (PRD §4, §5).
  * Caller: src/app/page.tsx
- * Dependencies: useGameStore, BigButton, AgePicker, RegionPicker, ZoolynkLogo, useHydrated
+ * Dependencies: useGameStore, BigButton, AgePicker, RegionPicker, ZoolynkLogo, GuideModal, PageLoader, useHydrated
  * Main Exports: HomeClient
  * Side Effects: writes active profile + region to localStorage.
  */
@@ -13,8 +13,10 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  HelpCircle,
   LogIn,
   Play,
+  ShieldCheck,
   Sparkles,
   UserPlus,
   Users,
@@ -25,13 +27,17 @@ import { AgePicker } from "@/components/game/AgePicker";
 import { RegionPicker } from "@/components/game/RegionPicker";
 import { BigButton } from "@/components/ui/BigButton";
 import { DevCredit } from "@/components/ui/DevCredit";
+import { GuideModal } from "@/components/ui/GuideModal";
 import { KidAvatar } from "@/components/ui/KidAvatar";
+import { PageLoader } from "@/components/ui/PageLoader";
 import { ZoolynkLogo } from "@/components/ui/ZoolynkLogo";
 import { evaluateBadges, getDailyGoal } from "@/lib/game/achievements";
 import { useGameStore } from "@/lib/game/store";
 import { useHydrated } from "@/lib/game/useHydrated";
 
 type HomeView = "menu" | "age" | "region";
+
+const TRUST_PILLS = ["Usia 3–12 Tahun", "Tanpa Iklan", "Gratis"] as const;
 
 export function HomeClient() {
   const router = useRouter();
@@ -42,6 +48,7 @@ export function HomeClient() {
   const hydrated = useHydrated();
   const [view, setView] = useState<HomeView>("menu");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const active = profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0];
@@ -65,7 +72,7 @@ export function HomeClient() {
   }, [dropdownOpen]);
 
   if (!hydrated) {
-    return <main className="h-full" />;
+    return <PageLoader />;
   }
 
   if (view === "age") {
@@ -84,12 +91,27 @@ export function HomeClient() {
 
   if (!active) {
     return (
-      <main className="mx-auto flex h-full w-full max-w-md flex-col justify-between gap-8 p-6 pb-10">
-        <div className="flex flex-col items-center pt-10">
+      <main className="mx-auto flex h-full w-full max-w-md flex-col justify-between gap-6 p-6 pb-8">
+        <div className="flex flex-col items-center gap-3 pt-6 text-center">
           <h1 className="leading-none">
-            <ZoolynkLogo className="h-auto w-60" />
+            <ZoolynkLogo className="h-auto w-56" />
           </h1>
+          <p className="max-w-xs text-sm font-bold leading-snug text-deep/85">
+            Jelajah 3D mengenal 60 satwa Nusantara dengan cerita suara bahasa Indonesia.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {TRUST_PILLS.map((label) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1 rounded-full border border-ink/25 bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-deep"
+              >
+                <ShieldCheck className="h-3 w-3 text-leaf" />
+                <span>{label}</span>
+              </span>
+            ))}
+          </div>
         </div>
+
         <div className="flex flex-col gap-3">
           <BigButton
             tone="sea"
@@ -117,16 +139,27 @@ export function HomeClient() {
               <span>Daftar</span>
             </BigButton>
           </div>
-          <BigButton
-            tone="plain"
-            className="flex w-full items-center justify-center gap-2"
-            onClick={() => router.push("/orang-tua")}
-          >
-            <Users className="h-5 w-5" />
-            <span>Orang tua</span>
-          </BigButton>
+          <div className="grid grid-cols-2 gap-3">
+            <BigButton
+              tone="plain"
+              className="flex items-center justify-center gap-2 px-3 text-lg"
+              onClick={() => router.push("/orang-tua")}
+            >
+              <Users className="h-5 w-5 shrink-0" />
+              <span>Orang tua</span>
+            </BigButton>
+            <BigButton
+              tone="plain"
+              className="flex items-center justify-center gap-2 px-3 text-lg"
+              onClick={() => setGuideOpen(true)}
+            >
+              <HelpCircle className="h-5 w-5 shrink-0 text-sea" />
+              <span>Panduan</span>
+            </BigButton>
+          </div>
           <DevCredit />
         </div>
+        <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       </main>
     );
   }
@@ -152,11 +185,21 @@ export function HomeClient() {
   const totalBadges = allBadges.length;
 
   return (
-    <main className="mx-auto flex h-full w-full max-w-md flex-col justify-between gap-5 p-6 pb-8">
-      <div className="flex flex-col items-center pt-4">
+    <main className="mx-auto flex h-full w-full max-w-md flex-col justify-between gap-4 p-6 pb-8">
+      <div className="flex flex-col items-center gap-2 pt-3 text-center">
         <h1 className="leading-none">
-          <ZoolynkLogo className="h-auto w-52" />
+          <ZoolynkLogo className="h-auto w-48" />
         </h1>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {TRUST_PILLS.map((label) => (
+            <span
+              key={label}
+              className="rounded-full border border-ink/20 bg-white/85 px-2.5 py-0.5 text-[11px] font-extrabold text-deep/80"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2.5">
@@ -280,16 +323,27 @@ export function HomeClient() {
           <BookOpen className="h-5 w-5" />
           <span>Koleksi</span>
         </BigButton>
-        <BigButton
-          tone="plain"
-          className="flex w-full items-center justify-center gap-2"
-          onClick={() => router.push("/orang-tua")}
-        >
-          <Users className="h-5 w-5" />
-          <span>Orang tua</span>
-        </BigButton>
+        <div className="grid grid-cols-2 gap-3">
+          <BigButton
+            tone="plain"
+            className="flex items-center justify-center gap-2 px-3 text-lg"
+            onClick={() => router.push("/orang-tua")}
+          >
+            <Users className="h-5 w-5 shrink-0" />
+            <span>Orang tua</span>
+          </BigButton>
+          <BigButton
+            tone="plain"
+            className="flex items-center justify-center gap-2 px-3 text-lg"
+            onClick={() => setGuideOpen(true)}
+          >
+            <HelpCircle className="h-5 w-5 shrink-0 text-sea" />
+            <span>Panduan</span>
+          </BigButton>
+        </div>
         <DevCredit />
       </div>
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </main>
   );
 }

@@ -25,6 +25,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MemoryMatchModal } from "@/components/game/MemoryMatchModal";
 import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
+import { PageLoader } from "@/components/ui/PageLoader";
 import {
   describeSizeComparison,
   formatSizeLabel,
@@ -78,6 +79,10 @@ export function KoleksiClient() {
   }, [selectedAnimal, closeModal]);
 
   const activeModalImage = selectedAnimal?.cardImageUrl;
+
+  if (!hydrated) {
+    return <PageLoader label="Memuat koleksi..." />;
+  }
 
   return (
     <main className="mx-auto min-h-full w-full max-w-md p-6 pb-10">

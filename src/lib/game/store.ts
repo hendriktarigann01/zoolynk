@@ -252,7 +252,7 @@ export const useGameStore = create<GameStore>()(
                   ...profile,
                   skills: {
                     ...profile.skills,
-                    [skill]: { level: profile.level, streakSuccess: 0, streakFail: 0 },
+                    [skill]: { level: profile.level, streakSuccess: 0, streakFail: 0, practiced: 0 },
                   },
                 }
               : profile,

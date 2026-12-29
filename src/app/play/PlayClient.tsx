@@ -25,6 +25,7 @@ import { WorldTransition } from "@/components/game/WorldTransition";
 import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
 import { ConfettiBurst } from "@/components/ui/ConfettiBurst";
+import { PageLoader } from "@/components/ui/PageLoader";
 import { loadRegionAnimals, visibleFacts } from "@/lib/content/loader";
 import {
   detectNewlyEarnedBadges,
@@ -694,7 +695,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
     prevNearbyRef.current = null;
   }, [stopAllAudio]);
 
-  if (!hydrated) return <main className="h-full" />;
+  if (!hydrated) return <PageLoader label="Menyiapkan petualangan..." />;
 
   if (!profile) {
     return (
@@ -745,6 +746,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
             playerYawRef={playerYawRef}
             solidsRef={solidsRef}
             frozen={phase !== "explore" || mapOpen}
+            visible={phase === "explore"}
           />
           {animals.map((animal) => (
             <WorldAnimal
@@ -1013,6 +1015,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
         <MissionPanel
           key={`${activeMission.id}-${attempt}`}
           mission={activeMission}
+          regionId={regionId}
           level={activeMissionLevel}
           stepIndex={missionIndex}
           totalSteps={episodeMissions.length}

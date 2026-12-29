@@ -24,6 +24,7 @@ import { SoundMission } from "./missions/SoundMission";
 
 export interface MissionViewProps {
   mission: Mission;
+  regionId?: string;
   level: Level;
   choices: string[];
   hintShown: boolean;
@@ -34,6 +35,7 @@ export interface MissionViewProps {
 
 interface MissionPanelProps {
   mission: Mission;
+  regionId?: string;
   level: Level;
   stepIndex?: number;
   totalSteps?: number;
@@ -58,6 +60,7 @@ const VIEWS = {
 
 export function MissionPanel({
   mission,
+  regionId,
   level,
   stepIndex = 0,
   totalSteps = 1,
@@ -134,6 +137,7 @@ export function MissionPanel({
         ) : null}
         <View
           mission={mission}
+          regionId={regionId}
           level={level}
           choices={choices}
           hintShown={hintShown}

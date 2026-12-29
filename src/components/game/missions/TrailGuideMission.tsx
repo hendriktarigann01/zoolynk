@@ -1,5 +1,5 @@
 /**
- * Purpose: Interactive 3-step trail-following mini-game guiding baby/animal safely home (zero extra voice lines).
+ * Purpose: Interactive 3-step biome-aware trail-following mini-game guiding animal safely (zero extra voice lines).
  * Caller: MissionPanel
  * Dependencies: lucide-react, ../MissionPanel, react
  * Main Exports: TrailGuideMission
@@ -14,21 +14,28 @@ import { pickDeterministicSlot } from "@/lib/game/mission-select";
 import type { MissionViewProps } from "../MissionPanel";
 
 const TOTAL_STEPS = 3;
-const HAZARD_LABELS = ["Rintangan", "Batu Licin", "Semak Duri"] as const;
 
-export function TrailGuideMission({ mission, hintShown, onAnswer }: MissionViewProps) {
+const REGION_HAZARDS: Record<string, readonly [string, string, string]> = {
+  "terumbu-karang": ["Arus Deras", "Jaring Sampah", "Karang Tajam"],
+  "hutan-tropis-asia": ["Semak Duri", "Kayu Tumbang", "Batu Licin"],
+  "sungai-danau-rawa": ["Pusaran Air", "Sampah Plastik", "Lumpur Dalam"],
+};
+
+export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: MissionViewProps) {
   const [step, setStep] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  const hazards = REGION_HAZARDS[regionId ?? ""] ?? REGION_HAZARDS["hutan-tropis-asia"];
 
   const tiles = useMemo(() => {
     const safeSlot = pickDeterministicSlot(`${mission.id}-${step}`, 3);
     return [0, 1, 2].map((slot) => {
       const isSafe = slot === safeSlot;
-      const label = isSafe ? "Jejak Aman" : HAZARD_LABELS[(slot + step) % HAZARD_LABELS.length];
+      const label = isSafe ? "Jalur Aman" : hazards[(slot + step) % hazards.length];
       return { slot, isSafe, label };
     });
-  }, [mission.id, step]);
+  }, [mission.id, step, hazards]);
 
   function handleStep(isSafe: boolean) {
     if (done) return;
@@ -43,13 +50,13 @@ export function TrailGuideMission({ mission, hintShown, onAnswer }: MissionViewP
       }
       return;
     }
-    setFeedback("Ada rintangan! Pilih jejak aman.");
+    setFeedback("Ada rintangan! Pilih jalur aman.");
   }
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-deep/10 px-3 py-2 text-xs font-extrabold text-deep">
-        <span>Ikuti jejak aman!</span>
+        <span>Ikuti jalur aman!</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-ink">
           <Footprints className="h-3.5 w-3.5" />
           Langkah {Math.min(step + 1, TOTAL_STEPS)}/{TOTAL_STEPS}
@@ -78,7 +85,7 @@ export function TrailGuideMission({ mission, hintShown, onAnswer }: MissionViewP
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 ${
             done ? "border-coral bg-coral text-white" : "border-ink bg-white text-coral"
           }`}
-          aria-label="Tujuan induk"
+          aria-label="Tujuan aman"
         >
           <Heart className="h-5 w-5" />
         </div>

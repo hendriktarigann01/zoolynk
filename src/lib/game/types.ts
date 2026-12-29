@@ -110,6 +110,7 @@ export interface SkillState {
   level: Level;
   streakSuccess: number;
   streakFail: number;
+  practiced?: number;
 }
 
 export type SkillMap = Record<Skill, SkillState>;

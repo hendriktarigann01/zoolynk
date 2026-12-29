@@ -126,20 +126,32 @@ test("tamu pilih umur, jelajah open map sampai cerita, mini-game pakan, kuis, da
   await page.getByRole("button", { name: "Tutup memori" }).click();
 });
 
+async function passAdultGate(page: Page) {
+  const gateTitle = page.getByText("Verifikasi Orang Tua");
+  await expect(gateTitle).toBeVisible();
+  const expr = await page.getByText(/\d+\s*×\s*\d+\s*=\s*\?/).innerText();
+  const match = expr.match(/(\d+)\s*×\s*(\d+)/);
+  if (!match) throw new Error(`Unexpected adult gate prompt: ${expr}`);
+  const answer = String(Number(match[1]) * Number(match[2]));
+  await page.getByLabel("Jawaban verifikasi orang tua").fill(answer);
+  await page.getByRole("button", { name: "Buka Area Orang Tua" }).click();
+}
+
 test("PIN mengunci area orang tua dan tambah profil anak", async ({ page }) => {
   await page.goto("/orang-tua");
+  await passAdultGate(page);
   await page.getByPlaceholder("Nama panggilan").fill("Ari");
   await page.getByRole("button", { name: "Tambah", exact: true }).click();
   await expect(page.getByText("Ari", { exact: true })).toBeVisible();
 
-  await page.getByPlaceholder("PIN 4 angka").fill("1234");
+  await page.getByLabel("Buat PIN 4 angka").fill("1234");
   await page.getByRole("button", { name: "Buat PIN" }).click();
   await page.goto("/orang-tua");
   await expect(page.getByText("Masukkan PIN")).toBeVisible();
-  await page.locator('input[type="password"]').fill("9999");
+  await page.getByLabel("Masukkan PIN 4 angka").fill("9999");
   await page.getByRole("button", { name: "Buka" }).click();
   await expect(page.getByText("PIN salah")).toBeVisible();
-  await page.locator('input[type="password"]').fill("1234");
+  await page.getByLabel("Masukkan PIN 4 angka").fill("1234");
   await page.getByRole("button", { name: "Buka" }).click();
   await expect(page.getByText("Tambah anak")).toBeVisible();
 });
@@ -161,6 +173,7 @@ test("halaman daftar wajib persetujuan orang tua dan area orang tua tampilkan ri
   await expect(page.getByRole("button", { name: "Masuk" })).toBeVisible();
 
   await page.goto("/orang-tua");
+  await passAdultGate(page);
   await page.getByPlaceholder("Nama panggilan").fill("Budi");
   await page.getByRole("button", { name: "Tambah", exact: true }).click();
   await expect(page.getByText(/0 \/ 60 hewan · 0 menit/)).toBeVisible();
