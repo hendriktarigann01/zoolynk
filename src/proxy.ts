@@ -11,6 +11,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicEnv } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/") {
+    if (request.nextUrl.searchParams.has("code") || request.nextUrl.searchParams.has("error")) {
+      const callbackUrl = request.nextUrl.clone();
+      callbackUrl.pathname = "/auth/callback";
+      return NextResponse.redirect(callbackUrl);
+    }
+    return NextResponse.next();
+  }
+
   const env = getSupabasePublicEnv();
   if (!env) {
     return NextResponse.next();
@@ -46,5 +55,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/orang-tua/:path*", "/api/progress", "/api/guest/:path*", "/api/parent/:path*"],
+  matcher: ["/", "/orang-tua/:path*", "/api/progress", "/api/guest/:path*", "/api/parent/:path*"],
 };

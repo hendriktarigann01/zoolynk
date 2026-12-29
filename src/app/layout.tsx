@@ -7,13 +7,19 @@
  */
 
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Fredoka, Geist } from "next/font/google";
 import { PwaRegistrar } from "@/components/ui/PwaRegistrar";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+const fredokaDisplay = Fredoka({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["700"],
 });
 
 export const metadata: Metadata = {
@@ -35,7 +41,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geistSans.variable} h-full antialiased`}>
+    <html
+      lang="id"
+      className={`${geistSans.variable} ${fredokaDisplay.variable} h-full antialiased`}
+    >
       <body className="h-full">
         <PwaRegistrar />
         {children}

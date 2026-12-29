@@ -12,8 +12,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BigButton } from "@/components/ui/BigButton";
+import { ZoolynkLogo } from "@/components/ui/ZoolynkLogo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { currentProfile, useGameStore } from "@/lib/game/store";
+import { migrateGuestToAccount } from "@/lib/game/sync";
 
 function safeNext(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/orang-tua";
@@ -23,12 +26,17 @@ function safeNext(value: string | null): string {
 export function LoginClient() {
   const router = useRouter();
   const params = useSearchParams();
+  const guest = useGameStore(currentProfile);
   const configured = isSupabaseConfigured();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    params.get("error") === "auth_callback"
+      ? "Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Silakan masuk atau daftar ulang."
+      : "",
+  );
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -44,24 +52,33 @@ export function LoginClient() {
       email: email.trim(),
       password,
     });
-    setBusy(false);
 
     if (signInError) {
+      setBusy(false);
       setError(signInError.message);
       return;
     }
+
+    if (guest) {
+      await migrateGuestToAccount(guest);
+    }
+    setBusy(false);
 
     router.push(safeNext(params.get("next")));
   }
 
   return (
     <main className="mx-auto min-h-full w-full max-w-md p-6 pb-16">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between">
         <Link href="/" className="text-lg font-bold">
           ← Kembali
         </Link>
         <h1 className="text-2xl font-black">Masuk</h1>
         <span className="w-16" />
+      </div>
+
+      <div className="mb-5 flex justify-center">
+        <ZoolynkLogo className="h-20 w-auto" />
       </div>
 
       {!configured ? (

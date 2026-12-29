@@ -9,10 +9,11 @@
 "use client";
 
 import { ArrowLeft, Award, BarChart3, Lock, MessageCircle, Minus, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BigButton } from "@/components/ui/BigButton";
+import { DevCredit } from "@/components/ui/DevCredit";
 import { KidAvatar } from "@/components/ui/KidAvatar";
 import { loadRegionAnimals, loadRegions } from "@/lib/content/loader";
 import { buildParentInsights } from "@/lib/game/parent-insights";
@@ -21,6 +22,7 @@ import { REMINDER_MAX, REMINDER_MIN, useGameStore } from "@/lib/game/store";
 import { useHydrated } from "@/lib/game/useHydrated";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { migrateGuestToAccount } from "@/lib/game/sync";
 import type { Animal, Skill } from "@/lib/game/types";
 
 const SKILL_LABELS: Record<Skill, string> = {
@@ -53,9 +55,15 @@ export function ParentClient() {
   const [age, setAge] = useState(5);
   const [avatar, setAvatar] = useState<string>(AVATARS[0]);
   const [parentEmail, setParentEmail] = useState<string | null>(null);
+  const [verifiedBanner] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("verified") === "1",
+  );
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const syncedOnMountRef = useRef(false);
 
   const regions = useMemo(() => loadRegions(), []);
   const animalsByRegion = useMemo(() => {
@@ -71,11 +79,30 @@ export function ParentClient() {
   );
 
   useEffect(() => {
+    if (!verifiedBanner) return;
+    const search = new URLSearchParams(window.location.search);
+    if (!search.has("verified")) return;
+    search.delete("verified");
+    const cleanQuery = search.toString();
+    window.history.replaceState(null, "", cleanQuery ? `/orang-tua?${cleanQuery}` : "/orang-tua");
+  }, [verifiedBanner]);
+
+  useEffect(() => {
     if (!configured) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
     void supabase.auth.getUser().then(({ data }) => {
-      setParentEmail(data.user?.email ?? null);
+      const email = data.user?.email ?? null;
+      setParentEmail(email);
+      if (email && !syncedOnMountRef.current) {
+        syncedOnMountRef.current = true;
+        const state = useGameStore.getState();
+        const guest =
+          state.profiles.find((p) => p.id === state.activeProfileId) ?? state.profiles[0];
+        if (guest) {
+          void migrateGuestToAccount(guest);
+        }
+      }
     });
   }, [configured]);
 
@@ -134,6 +161,12 @@ export function ParentClient() {
         <h1 className="text-2xl font-black">Orang tua</h1>
         <span className="w-16" />
       </div>
+
+      {verifiedBanner ? (
+        <p className="mb-4 rounded-3xl border-2 border-ink bg-foam p-4 text-sm font-bold text-leaf">
+          Email berhasil dikonfirmasi! Akun orang tua Anda sudah aktif.
+        </p>
+      ) : null}
 
       {needsPin ? (
         <section className="rounded-3xl border-2 border-ink bg-white p-5">
@@ -495,6 +528,7 @@ export function ParentClient() {
               </div>
             </section>
           ) : null}
+          <DevCredit variant="card" />
         </>
       )}
     </main>

@@ -16,3 +16,12 @@ export function getSupabasePublicEnv(): { url: string; anonKey: string } | null 
 export function isSupabaseConfigured(): boolean {
   return getSupabasePublicEnv() !== null;
 }
+
+export function getAuthCallbackUrl(nextPath = "/orang-tua"): string {
+  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  const origin =
+    configuredOrigin || (typeof window !== "undefined" ? window.location.origin : "");
+  const suffix =
+    nextPath && nextPath !== "/orang-tua" ? `?next=${encodeURIComponent(nextPath)}` : "";
+  return origin ? `${origin}/auth/callback${suffix}` : `/auth/callback${suffix}`;
+}
