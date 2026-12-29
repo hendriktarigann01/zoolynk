@@ -39,9 +39,10 @@ interface MissionPanelProps {
   level: Level;
   stepIndex?: number;
   totalSteps?: number;
+  attempt?: number;
   hintShown: boolean;
   onHint: () => void;
-  onSpeakPrompt: () => void;
+  onSpeakPrompt: (force?: boolean) => void;
   onListen?: () => void;
   onAnswer: (choice: string) => void;
   lastChoice?: string | null;
@@ -64,6 +65,7 @@ export function MissionPanel({
   level,
   stepIndex = 0,
   totalSteps = 1,
+  attempt = 0,
   hintShown,
   onHint,
   onSpeakPrompt,
@@ -73,6 +75,7 @@ export function MissionPanel({
 }: MissionPanelProps) {
   const startedAt = useRef<number | null>(null);
   const hintRef = useRef(hintShown);
+  const spokenIdRef = useRef<string | null>(null);
   const choices = useMemo(() => buildChoices(mission, level), [mission, level]);
 
   useEffect(() => {
@@ -80,8 +83,10 @@ export function MissionPanel({
   }, [hintShown]);
 
   useEffect(() => {
-    onSpeakPrompt();
-  }, [mission.id, onSpeakPrompt]);
+    if (attempt > 0 || spokenIdRef.current === mission.id) return;
+    spokenIdRef.current = mission.id;
+    onSpeakPrompt(false);
+  }, [mission.id, attempt, onSpeakPrompt]);
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -125,15 +130,22 @@ export function MissionPanel({
           </p>
           <button
             type="button"
-            onClick={onSpeakPrompt}
+            onClick={() => onSpeakPrompt(true)}
             className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-xs font-bold"
           >
             <Volume2 className="h-4 w-4" />
             <span>Dengar</span>
           </button>
         </div>
-        {hintShown ? (
-          <p className="mb-3 text-center text-sm font-semibold text-deep/80">{mission.hint}</p>
+        {lastChoice && lastChoice !== mission.answer ? (
+          <div className="mb-3 rounded-2xl border-2 border-coral/60 bg-coral/15 px-3 py-2 text-xs font-bold leading-snug text-ink">
+            <span className="font-black text-coral">Belum tepat! </span>
+            <span>{mission.hint}</span>
+          </div>
+        ) : hintShown ? (
+          <p className="mb-3 rounded-2xl border border-sun bg-sun/30 px-3 py-2 text-center text-xs font-bold text-ink">
+            Petunjuk: {mission.hint}
+          </p>
         ) : null}
         <View
           mission={mission}

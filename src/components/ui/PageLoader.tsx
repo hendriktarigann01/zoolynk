@@ -18,7 +18,7 @@ export function PageLoader({ label = "Memuat Zoolynk..." }: PageLoaderProps) {
           className="h-9 w-9 animate-spin rounded-full border-4 border-sea/25 border-t-sea"
           aria-hidden="true"
         />
-        <p className="text-sm font-extrabold text-deep">{label}</p>
+        <p className="type-body font-bold text-deep">{label}</p>
       </div>
     </main>
   );

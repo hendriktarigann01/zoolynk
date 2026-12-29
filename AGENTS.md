@@ -40,3 +40,7 @@ These rules MUST be respected and applied in every task, refactoring, and conver
 
 5. **Dead Code Cleanup:**
    - Hapus kode, import, variabel, fungsi, komponen, logic, serta styling yang sudah tidak digunakan atau tidak memiliki kontribusi terhadap aplikasi.
+
+6. **Konsistensi Tipografi (Typography Standard):**
+   - Gunakan maksimal **3 font weight**: `font-medium` (body/deskripsi), `font-bold` (tombol/label/badge/navigasi), `font-extrabold` (judul halaman/section/kartu). Hindari `font-semibold` atau `font-black`.
+   - Gunakan skala ukuran tetap (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-2xl` atau `.type-caption`, `.type-body`, `.type-subhead`, `.type-title`, `.type-heading`). Hindari ukuran arbitrary seperti `text-[10px]` / `text-[11px]`.

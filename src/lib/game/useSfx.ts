@@ -1,55 +1,59 @@
 /**
- * Purpose: Zero-asset Web Audio API underwater sound effects (PRD §5, §13).
- * Caller: PlayClient
- * Dependencies: react
+ * Purpose: Zero-asset Web Audio API underwater & jungle sound effects (PRD §5, §13).
+ * Caller: PlayClient, KoleksiClient
+ * Dependencies: react, ./animal-sfx, ./audio-context
  * Main Exports: useSfx
- * Side Effects: lazily allocates Web Audio AudioContext on user gesture.
+ * Side Effects: uses shared AudioContext unlocked on user gesture.
  */
 
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { synthesizeAnimalCall } from "./animal-sfx";
+import { ensureAudioUnlocked, getSharedAudioContext } from "./audio-context";
 
 export function useSfx(enabled: boolean, volume = 1) {
-  const ctxRef = useRef<AudioContext | null>(null);
   const clampedVol = Math.max(0, Math.min(1, volume));
 
-  const getContext = useCallback((): AudioContext | null => {
-    if (!enabled || clampedVol <= 0.01 || typeof window === "undefined") return null;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!ctxRef.current) {
-      ctxRef.current = new AudioCtx();
-    }
-    if (ctxRef.current.state === "suspended") {
-      void ctxRef.current.resume().catch(() => undefined);
-    }
-    return ctxRef.current;
-  }, [enabled, clampedVol]);
+  const withUnlockedContext = useCallback(
+    (run: (ctx: AudioContext) => void) => {
+      if (!enabled || clampedVol <= 0.01 || typeof window === "undefined") return false;
+      const ctx = getSharedAudioContext();
+      if (!ctx) return false;
+      if (ctx.state === "running") {
+        run(ctx);
+        return true;
+      }
+      void ensureAudioUnlocked().then((ready) => {
+        if (ready && ready.state === "running") {
+          run(ready);
+        }
+      });
+      return true;
+    },
+    [enabled, clampedVol],
+  );
 
   const playTone = useCallback(
     (startHz: number, endHz: number, durationSec: number, gainPeak = 0.08, delaySec = 0) => {
-      const ctx = getContext();
-      if (!ctx) return;
-      const scaledPeak = Math.max(0.002, gainPeak * clampedVol);
-      const now = ctx.currentTime + delaySec;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(startHz, now);
-      osc.frequency.exponentialRampToValueAtTime(endHz, now + durationSec);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(scaledPeak, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + durationSec + 0.02);
+      withUnlockedContext((ctx) => {
+        const scaledPeak = Math.max(0.002, gainPeak * clampedVol);
+        const now = ctx.currentTime + delaySec;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(startHz, now);
+        osc.frequency.exponentialRampToValueAtTime(endHz, now + durationSec);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(scaledPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec + 0.02);
+      });
     },
-    [getContext, clampedVol],
+    [withUnlockedContext, clampedVol],
   );
 
   const playBubble = useCallback(() => playTone(280, 520, 0.09, 0.06), [playTone]);
@@ -68,12 +72,11 @@ export function useSfx(enabled: boolean, volume = 1) {
   }, [playTone]);
 
   const playAnimalCall = useCallback(
-    (animalId: string, intensity = 1) => {
-      const ctx = getContext();
-      if (!ctx) return false;
-      return synthesizeAnimalCall(ctx, animalId, intensity * clampedVol);
-    },
-    [getContext, clampedVol],
+    (animalId: string, intensity = 1) =>
+      withUnlockedContext((ctx) => {
+        synthesizeAnimalCall(ctx, animalId, intensity * clampedVol);
+      }),
+    [withUnlockedContext, clampedVol],
   );
 
   return { playBubble, playSonar, playSuccess, playFanfare, playRetry, playAnimalCall };

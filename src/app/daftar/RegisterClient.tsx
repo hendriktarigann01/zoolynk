@@ -117,10 +117,10 @@ export function RegisterClient() {
   return (
     <main className="mx-auto min-h-full w-full max-w-md p-6 pb-16">
       <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className="text-lg font-bold">
+        <Link href="/" className="type-subhead">
           ← Kembali
         </Link>
-        <h1 className="text-2xl font-black">Daftar</h1>
+        <h1 className="type-heading">Daftar</h1>
         <span className="w-16" />
       </div>
 

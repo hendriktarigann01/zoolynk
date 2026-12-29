@@ -12,6 +12,34 @@
   --font-sans: var(--font-geist-sans);
 }
 
+/* Unified Zoolynk Typography Scale (3 weights: 500/700/800, 5 sizes: xs/sm/base/lg/2xl) */
+.type-heading {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.type-title {
+  font-size: 1.125rem;
+  line-height: 1.25;
+  font-weight: 800;
+}
+.type-subhead {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.type-body {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.type-caption {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
 html,
 body {
   height: 100%;

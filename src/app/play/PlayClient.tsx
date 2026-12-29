@@ -578,11 +578,14 @@ export function PlayClient({ regionId }: { regionId: string }) {
     setPhase("misi");
   }, [focusedAnimal, lastMissionId]);
 
-  const handleSpeakPrompt = useCallback(() => {
-    if (activeMission && !MINI_GAME_TYPES.has(activeMission.type)) {
-      speak(activeMission.prompt);
-    }
-  }, [activeMission, speak]);
+  const handleSpeakPrompt = useCallback(
+    (force = false) => {
+      if (activeMission && !MINI_GAME_TYPES.has(activeMission.type)) {
+        speak(activeMission.prompt, { force });
+      }
+    },
+    [activeMission, speak],
+  );
 
   const handleHint = useCallback(() => {
     if (!activeMission) return;
@@ -1013,12 +1016,13 @@ export function PlayClient({ regionId }: { regionId: string }) {
 
       {phase === "misi" && activeMission ? (
         <MissionPanel
-          key={`${activeMission.id}-${attempt}`}
+          key={activeMission.id}
           mission={activeMission}
           regionId={regionId}
           level={activeMissionLevel}
           stepIndex={missionIndex}
           totalSteps={episodeMissions.length}
+          attempt={attempt}
           hintShown={hintShown}
           onHint={handleHint}
           onSpeakPrompt={handleSpeakPrompt}
@@ -1070,7 +1074,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
         </div>
       ) : null}
 
-      {breakDue && phase === "koleksi" ? (
+      {breakDue && phase === "explore" ? (
         <BreakSheet
           minutes={profile.session.reminderMinutes}
           onRest={() => {
@@ -1083,7 +1087,6 @@ export function PlayClient({ regionId }: { regionId: string }) {
             stopAllAudio();
             markBreak();
             setBreakDue(false);
-            resumeExplore();
           }}
         />
       ) : null}

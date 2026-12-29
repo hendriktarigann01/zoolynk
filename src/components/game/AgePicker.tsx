@@ -33,21 +33,21 @@ export function AgePicker({ onPick, onBack }: AgePickerProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-lg font-bold">
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 type-subhead">
           <ArrowLeft className="h-5 w-5" />
           <span>Kembali</span>
         </button>
         <button
           type="button"
           onClick={() => speak("Pilih umurmu")}
-          className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold"
+          className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-4 type-body font-bold"
         >
           <Volume2 className="h-4 w-4" />
           <span>Dengar</span>
         </button>
       </div>
 
-      <h2 className="text-center text-3xl font-black tracking-tight">Umurmu?</h2>
+      <h2 className="text-center type-heading">Umurmu?</h2>
 
       <div className="flex flex-col gap-4">
         {AGE_GROUPS.map((group) => (
@@ -59,8 +59,8 @@ export function AgePicker({ onPick, onBack }: AgePickerProps) {
             }}
             className={`flex min-h-24 items-center justify-between rounded-[2rem] border-2 border-ink px-7 shadow-[0_6px_0_0_var(--color-ink)] active:translate-y-[3px] active:shadow-none ${group.tone}`}
           >
-            <span className="text-4xl font-black tabular-nums">{group.label}</span>
-            <span className="text-xl font-bold">{group.caption}</span>
+            <span className="text-3xl font-extrabold tabular-nums">{group.label}</span>
+            <span className="type-title">{group.caption}</span>
           </button>
         ))}
       </div>

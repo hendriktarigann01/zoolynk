@@ -26,7 +26,7 @@ export function BigButton({ tone = "ink", children, className = "", ...rest }: B
   return (
     <button
       type="button"
-      className={`min-h-16 rounded-3xl border-2 px-6 text-xl font-semibold shadow-[0_4px_0_0_var(--color-ink)] active:translate-y-[3px] active:shadow-none disabled:opacity-40 ${TONES[tone]} ${className}`}
+      className={`min-h-16 rounded-3xl border-2 px-6 text-lg font-bold shadow-[0_4px_0_0_var(--color-ink)] active:translate-y-[3px] active:shadow-none disabled:opacity-40 ${TONES[tone]} ${className}`}
       {...rest}
     >
       {children}

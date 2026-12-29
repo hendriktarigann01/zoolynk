@@ -96,14 +96,14 @@ export function HomeClient() {
           <h1 className="leading-none">
             <ZoolynkLogo className="h-auto w-56" />
           </h1>
-          <p className="max-w-xs text-sm font-bold leading-snug text-deep/85">
+          <p className="max-w-xs type-body text-deep/85">
             Jelajah 3D mengenal 60 satwa Nusantara dengan cerita suara bahasa Indonesia.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {TRUST_PILLS.map((label) => (
               <span
                 key={label}
-                className="inline-flex items-center gap-1 rounded-full border border-ink/25 bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-deep"
+                className="inline-flex items-center gap-1 rounded-full border border-ink/25 bg-white px-2.5 py-0.5 type-caption text-deep"
               >
                 <ShieldCheck className="h-3 w-3 text-leaf" />
                 <span>{label}</span>
@@ -142,7 +142,7 @@ export function HomeClient() {
           <div className="grid grid-cols-2 gap-3">
             <BigButton
               tone="plain"
-              className="flex items-center justify-center gap-2 px-3 text-lg"
+              className="flex items-center justify-center gap-2 px-3"
               onClick={() => router.push("/orang-tua")}
             >
               <Users className="h-5 w-5 shrink-0" />
@@ -150,7 +150,7 @@ export function HomeClient() {
             </BigButton>
             <BigButton
               tone="plain"
-              className="flex items-center justify-center gap-2 px-3 text-lg"
+              className="flex items-center justify-center gap-2 px-3"
               onClick={() => setGuideOpen(true)}
             >
               <HelpCircle className="h-5 w-5 shrink-0 text-sea" />
@@ -190,11 +190,14 @@ export function HomeClient() {
         <h1 className="leading-none">
           <ZoolynkLogo className="h-auto w-48" />
         </h1>
+        <p className="max-w-xs type-body text-deep/85">
+          Jelajah 3D mengenal 60 satwa Nusantara dengan cerita suara bahasa Indonesia.
+        </p>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           {TRUST_PILLS.map((label) => (
             <span
               key={label}
-              className="rounded-full border border-ink/20 bg-white/85 px-2.5 py-0.5 text-[11px] font-extrabold text-deep/80"
+              className="rounded-full border border-ink/20 bg-white/85 px-2.5 py-0.5 type-caption text-deep/80"
             >
               {label}
             </span>
@@ -214,8 +217,8 @@ export function HomeClient() {
             <div className="flex min-w-0 items-center gap-3">
               <KidAvatar name={active.avatar} size="md" />
               <div className="min-w-0">
-                <p className="truncate text-base font-black text-ink">Halo, {active.nickname}</p>
-                <p className="text-xs font-bold text-deep/70">Umur {active.age} tahun</p>
+                <p className="truncate type-subhead font-extrabold text-ink">Halo, {active.nickname}</p>
+                <p className="type-caption text-deep/70">Umur {active.age} tahun</p>
               </div>
             </div>
             <ChevronDown
@@ -242,16 +245,16 @@ export function HomeClient() {
                       setDropdownOpen(false);
                     }}
                     className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left transition ${
-                      selected ? "bg-foam font-black text-ink" : "hover:bg-foam/60"
+                      selected ? "bg-foam font-extrabold text-ink" : "hover:bg-foam/60"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <KidAvatar name={profile.avatar} size="sm" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-ink">
+                        <p className="truncate text-sm font-bold text-ink">
                           {profile.nickname}
                         </p>
-                        <p className="text-[11px] font-bold text-deep/65">
+                        <p className="type-caption font-medium text-deep/65">
                           Umur {profile.age} tahun
                         </p>
                       </div>
@@ -268,7 +271,7 @@ export function HomeClient() {
                     setDropdownOpen(false);
                     router.push("/orang-tua");
                   }}
-                  className="w-full text-left text-xs font-extrabold text-sea hover:underline"
+                  className="w-full text-left type-caption text-sea hover:underline"
                 >
                   + Tambah profil di menu Orang tua
                 </button>
@@ -281,10 +284,10 @@ export function HomeClient() {
           <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-white px-3.5 py-2.5 shadow-[0_3px_0_0_var(--color-ink)]">
             <Sparkles className="h-5 w-5 shrink-0 text-coral" />
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-deep/65">
+              <p className="type-caption uppercase tracking-wide text-deep/65">
                 Target Hari Ini
               </p>
-              <p className="text-sm font-black text-ink">
+              <p className="text-sm font-extrabold text-ink">
                 {Math.min(dailyGoal.doneToday, dailyGoal.target)}/{dailyGoal.target} satwa
               </p>
             </div>
@@ -292,10 +295,10 @@ export function HomeClient() {
           <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-white px-3.5 py-2.5 shadow-[0_3px_0_0_var(--color-ink)]">
             <Award className="h-5 w-5 shrink-0 text-sea" />
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold uppercase tracking-wide text-deep/65">
+              <p className="type-caption uppercase tracking-wide text-deep/65">
                 Lencana
               </p>
-              <p className="text-sm font-black text-ink">
+              <p className="text-sm font-extrabold text-ink">
                 {earnedBadges}/{totalBadges} terbuka
               </p>
             </div>
@@ -326,7 +329,7 @@ export function HomeClient() {
         <div className="grid grid-cols-2 gap-3">
           <BigButton
             tone="plain"
-            className="flex items-center justify-center gap-2 px-3 text-lg"
+            className="flex items-center justify-center gap-2 px-3"
             onClick={() => router.push("/orang-tua")}
           >
             <Users className="h-5 w-5 shrink-0" />
@@ -334,7 +337,7 @@ export function HomeClient() {
           </BigButton>
           <BigButton
             tone="plain"
-            className="flex items-center justify-center gap-2 px-3 text-lg"
+            className="flex items-center justify-center gap-2 px-3"
             onClick={() => setGuideOpen(true)}
           >
             <HelpCircle className="h-5 w-5 shrink-0 text-sea" />

@@ -25,11 +25,11 @@ export function RegionPicker({ collection, onSelect, onBack }: RegionPickerProps
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-lg font-bold">
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 type-subhead">
           <ArrowLeft className="h-5 w-5" />
           <span>Kembali</span>
         </button>
-        <span className="text-base font-bold text-deep/70">Pilih tempat</span>
+        <span className="type-subhead text-deep/70">Pilih tempat</span>
       </div>
 
       <div className="flex flex-col gap-4">
@@ -49,8 +49,8 @@ export function RegionPicker({ collection, onSelect, onBack }: RegionPickerProps
               <div className="flex items-center gap-4">
                 <Icon className="h-8 w-8 shrink-0" />
                 <div>
-                  <p className="text-2xl font-black leading-tight">{region.name}</p>
-                  <p className="mt-1 text-base font-semibold text-white/90">
+                  <p className="type-heading leading-tight">{region.name}</p>
+                  <p className="mt-1 type-subhead text-white/90">
                     {ownedCount} / {animals.length} hewan
                   </p>
                 </div>

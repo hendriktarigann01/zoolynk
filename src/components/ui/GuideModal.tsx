@@ -71,8 +71,8 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
       >
         <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 bg-white px-5 py-4">
           <div>
-            <h2 className="text-xl font-black text-ink">Panduan Zoolynk</h2>
-            <p className="text-xs font-bold text-deep/70">Cara bermain & panduan orang tua</p>
+            <h2 className="type-heading text-ink">Panduan Zoolynk</h2>
+            <p className="type-caption text-deep/70">Cara bermain & panduan orang tua</p>
           </div>
           <button
             type="button"
@@ -94,15 +94,15 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
                 <Icon className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-black text-ink">{title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-deep/80">{text}</p>
+                <p className="text-sm font-extrabold text-ink">{title}</p>
+                <p className="mt-0.5 type-body text-deep/80">{text}</p>
               </div>
             </div>
           ))}
         </div>
 
         <div className="border-t-2 border-ink/15 bg-white p-4">
-          <BigButton tone="sea" className="min-h-12 w-full text-base" onClick={onClose}>
+          <BigButton tone="sea" className="min-h-12 w-full" onClick={onClose}>
             Mengerti, ayo main!
           </BigButton>
         </div>

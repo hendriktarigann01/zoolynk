@@ -48,9 +48,9 @@ export function KoleksiClient() {
   const profile = useGameStore(currentProfile);
   const recordMemoryWin = useGameStore((state) => state.recordMemoryWin);
   const audioSettings = useGameStore((state) => state.audio ?? DEFAULT_AUDIO_SETTINGS);
-  const { speak, stop } = useSpeech();
-  const { playAnimalCall } = useSfx(true, audioSettings.voiceVolume);
   const [selectedAnimal, setSelectedAnimal] = useState<Animal | null>(null);
+  const { speak, stop } = useSpeech(selectedAnimal?.regionId ?? "terumbu-karang");
+  const { playAnimalCall } = useSfx(true, audioSettings.voiceVolume);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "owned" | "locked">("all");

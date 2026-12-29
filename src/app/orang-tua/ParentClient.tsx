@@ -182,15 +182,15 @@ export function ParentClient() {
   return (
     <main className="mx-auto min-h-full w-full max-w-md p-6 pb-16">
       <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-1.5 text-lg font-bold">
+        <Link href="/" className="flex items-center gap-1.5 type-subhead">
           <ArrowLeft className="h-5 w-5" />
           <span>Kembali</span>
         </Link>
-        <h1 className="text-2xl font-black">Orang tua</h1>
+        <h1 className="type-heading">Orang tua</h1>
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-white px-3 text-xs font-extrabold text-ink"
+          className="flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-white px-3 type-caption text-ink"
         >
           <HelpCircle className="h-4 w-4 text-sea" />
           <span>Panduan</span>
@@ -271,7 +271,7 @@ export function ParentClient() {
           ) : null}
 
           <section className="mb-6">
-            <h2 className="mb-3 text-xl font-bold">Anak</h2>
+            <h2 className="mb-3 type-title">Anak</h2>
             <div className="flex flex-col gap-3">
               {profiles.map((profile) => {
                 const collectedCount = Object.keys(profile.collection).length;
@@ -332,7 +332,7 @@ export function ParentClient() {
           </section>
 
           <section className="mb-6 rounded-3xl border-2 border-ink bg-white p-5">
-            <h2 className="mb-3 text-xl font-bold">Tambah anak</h2>
+            <h2 className="mb-3 type-title">Tambah anak</h2>
             <input
               value={nickname}
               onChange={(event) => setNickname(event.target.value)}
@@ -397,7 +397,7 @@ export function ParentClient() {
             return (
               <section className="mb-6 rounded-3xl border-2 border-ink bg-white p-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-2 text-xl font-bold">
+                  <h2 className="flex items-center gap-2 type-title">
                     <BarChart3 className="h-5 w-5 text-sea" />
                     <span>Laporan Belajar</span>
                   </h2>
@@ -463,13 +463,13 @@ export function ParentClient() {
                         : "Belum ada misi selesai"}
                     </span>
                   </div>
-                  <p className="mb-2 text-[11px] font-semibold text-deep/65">
+                  <p className="mb-2 text-xs font-medium text-deep/65">
                     Level tantangan awal Lv {insights.startingLevel} (sesuai umur anak) dan naik
                     bertahap seiring latihan.
                   </p>
                   <div className="space-y-2">
                     {insights.skillRows.map((row) => (
-                      <div key={row.skill} className="flex items-center gap-2 text-xs font-bold">
+                      <div key={row.skill} className="flex items-center gap-2 type-caption">
                         <span className="w-24 shrink-0 text-deep/80">{row.label}</span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
                           <div
@@ -477,7 +477,7 @@ export function ParentClient() {
                             style={{ width: `${row.pct}%` }}
                           />
                         </div>
-                        <span className="w-24 text-right text-[11px] text-ink">
+                        <span className="w-24 text-right text-ink">
                           {row.practiced}× · Lv {row.level}
                         </span>
                       </div>

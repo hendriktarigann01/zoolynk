@@ -181,8 +181,8 @@ export function MemoryMatchModal({
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl font-black text-ink">Memori Kartu Satwa</h2>
-            <p className="text-xs font-bold text-deep/75">
+            <h2 className="type-title text-ink">Memori Kartu Satwa</h2>
+            <p className="type-caption text-deep/75">
               {pairCount} pasang · Langkah: {moves}
               {bestTimeSec !== undefined ? ` · Rekor: ${bestTimeSec} dtk` : ""}
             </p>

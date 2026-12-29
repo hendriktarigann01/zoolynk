@@ -16,7 +16,7 @@ export function DevCredit({ variant = "footer" }: DevCreditProps) {
   if (variant === "card") {
     return (
       <section className="mt-6 rounded-3xl border-2 border-ink/20 bg-foam p-4 text-center">
-        <p className="text-xs font-bold text-deep/75">
+        <p className="type-caption text-deep/75">
           Dev by{" "}
           <a
             href={DEV_URL}
@@ -27,7 +27,7 @@ export function DevCredit({ variant = "footer" }: DevCreditProps) {
             HTSolution
           </a>
         </p>
-        <p className="mt-1 text-xs text-deep/70">
+        <p className="mt-1 text-xs font-medium text-deep/70">
           Tertarik kerja sama atau mengembangkan proyek serupa? Kunjungi{" "}
           <a
             href={DEV_URL}
@@ -43,13 +43,13 @@ export function DevCredit({ variant = "footer" }: DevCreditProps) {
   }
 
   return (
-    <footer className="pt-1 text-center text-xs font-semibold text-deep/65">
+    <footer className="pt-1 text-center text-xs font-medium text-deep/65">
       Dev by{" "}
       <a
         href={DEV_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-extrabold text-deep/85 underline decoration-deep/30 underline-offset-2 hover:text-sea"
+        className="font-bold text-deep/85 underline decoration-deep/30 underline-offset-2 hover:text-sea"
       >
         HTSolution
       </a>

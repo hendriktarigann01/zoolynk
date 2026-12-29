@@ -63,6 +63,7 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
   const [round, setRound] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [foundSpot, setFoundSpot] = useState<number | null>(null);
+  const [checkedWrong, setCheckedWrong] = useState<number[]>([]);
 
   const spotPool = REGION_SPOTS[regionId ?? ""] ?? REGION_SPOTS["hutan-tropis-asia"];
   const hiddenIndex = useMemo(
@@ -79,7 +80,7 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
   );
 
   function handlePick(idx: number) {
-    if (foundSpot !== null) return;
+    if (foundSpot !== null || checkedWrong.includes(idx)) return;
     if (idx === hiddenIndex) {
       setFoundSpot(idx);
       setFeedback("Ketemu!");
@@ -87,6 +88,7 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
         const nextRound = round + 1;
         setFoundSpot(null);
         setFeedback(null);
+        setCheckedWrong([]);
         if (nextRound >= TOTAL_ROUNDS) {
           onAnswer(mission.answer);
         } else {
@@ -95,8 +97,11 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
       }, 360);
       return;
     }
+    setCheckedWrong((prev) => [...prev, idx]);
     setFeedback("Belum di sini, coba periksa tempat lain!");
   }
+
+  const rowClue = hiddenIndex < 3 ? "baris atas" : "baris bawah";
 
   return (
     <div className="space-y-3">
@@ -108,33 +113,36 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
         </span>
       </div>
 
+      {hintShown && foundSpot === null ? (
+        <p className="rounded-xl border border-sun bg-sun/30 px-3 py-1.5 text-center text-xs font-extrabold text-ink">
+          Petunjuk: Coba periksa di {rowClue}!
+        </p>
+      ) : null}
+
       <div className="grid grid-cols-3 gap-2.5 rounded-2xl border-2 border-ink/20 bg-sea/15 p-3">
         {spots.map((spot) => {
-          const isHidden = spot.id === hiddenIndex;
           const isFound = foundSpot === spot.id;
-          const showClue = isHidden && hintShown && !isFound;
+          const isCheckedWrong = checkedWrong.includes(spot.id);
           const Icon = spot.Icon;
           return (
             <button
               key={`${round}-${spot.id}`}
               type="button"
+              disabled={isCheckedWrong || foundSpot !== null}
               onClick={() => handlePick(spot.id)}
               aria-label={`Periksa ${spot.label}`}
               className={`relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2 text-xs font-extrabold transition active:scale-95 ${
                 isFound
                   ? "border-leaf bg-leaf/30 text-ink shadow-[0_3px_0_0_var(--color-ink)]"
-                  : showClue
-                    ? "animate-bounce border-sun bg-sun/40 text-ink ring-2 ring-coral shadow-[0_4px_0_0_var(--color-ink)]"
+                  : isCheckedWrong
+                    ? "border-ink/25 bg-white/50 text-deep/40"
                     : "border-ink/80 bg-white text-ink shadow-[0_4px_0_0_var(--color-ink)]"
               }`}
             >
               {isFound ? <Check className="h-6 w-6 text-deep" /> : <Icon className="h-6 w-6" />}
-              <span className="line-clamp-1 text-[11px]">{isFound ? "Ketemu!" : spot.label}</span>
-              {showClue ? (
-                <span className="absolute top-1 right-1 text-coral" aria-hidden="true">
-                  <Eye className="h-3.5 w-3.5" />
-                </span>
-              ) : null}
+              <span className="line-clamp-1 type-caption">
+                {isFound ? "Ketemu!" : isCheckedWrong ? "Kosong" : spot.label}
+              </span>
             </button>
           );
         })}

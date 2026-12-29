@@ -110,7 +110,7 @@ export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: Mi
             ) : (
               <ShieldAlert className="h-6 w-6 text-coral" />
             )}
-            <span className="line-clamp-2 text-center text-[11px] leading-tight">{tile.label}</span>
+            <span className="line-clamp-2 text-center type-caption leading-tight">{tile.label}</span>
           </button>
         ))}
       </div>
