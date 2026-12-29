@@ -106,7 +106,7 @@ const HABITATS: Record<string, HabitatSpot> = {
     movement: "ground",
   },
   komodo: {
-    zoneName: "Puncak Rimba",
+    zoneName: "Pulau Kering",
     home: [-44, 0, 6],
     roamCenter: [-44, 0, 6],
     rx: 11,
@@ -359,7 +359,7 @@ function buildForestPods(
 
 export const HUTAN_WORLD: WorldConfig = {
   id: "hutan-tropis-asia",
-  name: "Hutan Tropis Indonesia",
+  name: "Hutan Tropis",
   greeting: "Ayo jelajahi hutan tropis Indonesia!",
   transitionText: "Terbang ke Hutan Tropis...",
   mapTitle: "Peta Hutan",
@@ -368,7 +368,7 @@ export const HUTAN_WORLD: WorldConfig = {
   mapWaterColor: "#1f5c35",
   mapRingColor: "#7de08b",
   explorerModelUrl: "/assets/hutan-tropis-asia/drone.glb",
-  explorerSize: 1.8,
+  explorerSize: 1.15,
   explorerEffect: "glow",
   playerStart: [0, 2.2, 14],
   minY: 1.0,

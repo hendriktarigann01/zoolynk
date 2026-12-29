@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveVoiceSlug } from "@/lib/content/voice-manifest";
 import {
   ensureAudioUnlocked,
@@ -81,13 +81,21 @@ function speakTtsFallback(
   text: string,
   voice: SpeechSynthesisVoice | null,
   volume: number,
+  onDone?: () => void,
 ): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    onDone?.();
+    return;
+  }
   const utter = new SpeechSynthesisUtterance(text);
   if (voice) utter.voice = voice;
   utter.lang = "id-ID";
   utter.rate = 0.96;
   utter.volume = volume;
+  if (onDone) {
+    utter.onend = onDone;
+    utter.onerror = onDone;
+  }
   window.speechSynthesis.speak(utter);
 }
 
@@ -95,6 +103,7 @@ export function useSpeech(regionId = "terumbu-karang") {
   const audio = useGameStore((state) => state.audio ?? DEFAULT_AUDIO_SETTINGS);
   const setAudioSettings = useGameStore((state) => state.setAudioSettings);
   const enabled = !audio.voiceMuted && audio.voiceVolume > 0.01;
+  const [speakingRaw, setSpeakingRaw] = useState(false);
   const enabledRef = useRef(enabled);
   const volumeRef = useRef(audio.voiceVolume);
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null);
@@ -103,7 +112,7 @@ export function useSpeech(regionId = "terumbu-karang") {
   const lastSpokenRef = useRef<{ text: string; at: number } | null>(null);
   const pendingAutoplayRef = useRef<string | null>(null);
 
-  const stop = useCallback(() => {
+  const stopPlayback = useCallback(() => {
     playSeqRef.current += 1;
     pendingAutoplayRef.current = null;
     if (activeSourceRef.current) {
@@ -120,21 +129,42 @@ export function useSpeech(regionId = "terumbu-karang") {
     }
   }, []);
 
+  const stop = useCallback(() => {
+    stopPlayback();
+    setSpeakingRaw(false);
+  }, [stopPlayback]);
+
   useEffect(() => {
     enabledRef.current = enabled;
     volumeRef.current = Math.max(0, Math.min(1, audio.voiceVolume));
-    if (!enabled) stop();
-  }, [enabled, audio.voiceVolume, stop]);
+    if (!enabled) stopPlayback();
+  }, [enabled, audio.voiceVolume, stopPlayback]);
 
-  const startClip = useCallback((ctx: AudioContext, hit: { buffer: AudioBuffer; start: number; duration: number }) => {
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    gain.gain.value = volumeRef.current;
-    source.buffer = hit.buffer;
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start(0, hit.start, hit.duration);
-    activeSourceRef.current = source;
+  const startClip = useCallback(
+    (ctx: AudioContext, hit: { buffer: AudioBuffer; start: number; duration: number }, seq: number) => {
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = volumeRef.current;
+      source.buffer = hit.buffer;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.onended = () => {
+        if (seq === playSeqRef.current) {
+          setSpeakingRaw(false);
+        }
+      };
+      setSpeakingRaw(true);
+      source.start(0, hit.start, hit.duration);
+      activeSourceRef.current = source;
+    },
+    [],
+  );
+
+  const runTtsFallback = useCallback((text: string, seq: number) => {
+    setSpeakingRaw(true);
+    speakTtsFallback(text, idVoiceRef.current, volumeRef.current, () => {
+      if (seq === playSeqRef.current) setSpeakingRaw(false);
+    });
   }, []);
 
   const speak = useCallback(
@@ -157,7 +187,7 @@ export function useSpeech(regionId = "terumbu-karang") {
       const seq = playSeqRef.current;
 
       if (!slug) {
-        speakTtsFallback(text, idVoiceRef.current, volumeRef.current);
+        runTtsFallback(text, seq);
         return;
       }
 
@@ -166,7 +196,7 @@ export function useSpeech(regionId = "terumbu-karang") {
         if (seq !== playSeqRef.current || !enabledRef.current) return;
 
         if (!ctx) {
-          speakTtsFallback(text, idVoiceRef.current, volumeRef.current);
+          runTtsFallback(text, seq);
           return;
         }
 
@@ -177,7 +207,7 @@ export function useSpeech(regionId = "terumbu-karang") {
 
         const hit = findCachedClip(slug, regionId);
         if (hit) {
-          startClip(ctx, hit);
+          startClip(ctx, hit, seq);
           return;
         }
 
@@ -197,13 +227,13 @@ export function useSpeech(regionId = "terumbu-karang") {
 
         const loadedHit = findCachedClip(slug, regionId);
         if (loadedHit) {
-          startClip(unlocked, loadedHit);
+          startClip(unlocked, loadedHit, seq);
           return;
         }
-        speakTtsFallback(text, idVoiceRef.current, volumeRef.current);
+        runTtsFallback(text, seq);
       })();
     },
-    [regionId, stop, startClip],
+    [regionId, stop, startClip, runTtsFallback],
   );
 
   useEffect(() => {
@@ -245,5 +275,5 @@ export function useSpeech(regionId = "terumbu-karang") {
     [setAudioSettings, audio.voiceMuted],
   );
 
-  return { speak, stop, enabled, toggle };
+  return { speak, stop, speaking: enabled && speakingRaw, enabled, toggle };
 }

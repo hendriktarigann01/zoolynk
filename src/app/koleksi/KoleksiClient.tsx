@@ -17,11 +17,12 @@ import {
   Gamepad2,
   HelpCircle,
   Ruler,
+  Square,
   Volume2,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MemoryMatchModal } from "@/components/game/MemoryMatchModal";
 import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
@@ -29,6 +30,7 @@ import { PageLoader } from "@/components/ui/PageLoader";
 import {
   describeSizeComparison,
   formatSizeLabel,
+  getAnimalAxisLabel,
   getAnimalRealMeters,
   SIZE_REFERENCES,
   type SizeReference,
@@ -49,16 +51,29 @@ export function KoleksiClient() {
   const recordMemoryWin = useGameStore((state) => state.recordMemoryWin);
   const audioSettings = useGameStore((state) => state.audio ?? DEFAULT_AUDIO_SETTINGS);
   const [selectedAnimal, setSelectedAnimal] = useState<Animal | null>(null);
-  const { speak, stop } = useSpeech(selectedAnimal?.regionId ?? "terumbu-karang");
+  const { speak, stop, speaking } = useSpeech(selectedAnimal?.regionId ?? "terumbu-karang");
   const { playAnimalCall } = useSfx(true, audioSettings.voiceVolume);
+  const [callPlaying, setCallPlaying] = useState(false);
+  const callTimerRef = useRef<number | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "owned" | "locked">("all");
   const [badgesOpen, setBadgesOpen] = useState(false);
   const [sizeRefId, setSizeRefId] = useState<SizeReference["id"]>("child");
-  const regions = loadRegions();
+  const regions = useMemo(() => loadRegions(), []);
+  const animalsByRegion = useMemo(
+    () =>
+      Object.fromEntries(regions.map((r) => [r.id, loadRegionAnimals(r.id)])) as Record<
+        string,
+        Animal[]
+      >,
+    [regions],
+  );
+  const allAnimals = useMemo(
+    () => regions.flatMap((r) => animalsByRegion[r.id] ?? []),
+    [regions, animalsByRegion],
+  );
   const collection = profile?.collection ?? {};
-  const allAnimals = regions.flatMap((r) => loadRegionAnimals(r.id));
   const badges = evaluateBadges(collection, profile?.memoryStats);
   const earnedCount = badges.filter((b) => b.earned).length;
   const ownedTotal = Object.keys(collection).length;
@@ -66,8 +81,21 @@ export function KoleksiClient() {
 
   const closeModal = useCallback(() => {
     stop();
+    if (callTimerRef.current) {
+      window.clearTimeout(callTimerRef.current);
+      callTimerRef.current = null;
+    }
+    setCallPlaying(false);
     setSelectedAnimal(null);
   }, [stop]);
+
+  useEffect(() => {
+    return () => {
+      if (callTimerRef.current) {
+        window.clearTimeout(callTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedAnimal) return;
@@ -85,15 +113,15 @@ export function KoleksiClient() {
   }
 
   return (
-    <main className="mx-auto min-h-full w-full max-w-md p-6 pb-10">
+    <main className="mx-auto min-h-full w-full max-w-md p-6 pb-10 md:max-w-3xl">
       <div className="mb-6 flex items-center justify-between gap-2">
         <Link href="/" className="flex items-center gap-1.5 text-lg font-bold">
           <ArrowLeft className="h-5 w-5" />
           <span>Kembali</span>
         </Link>
-        <h1 className="text-2xl font-black">Koleksi</h1>
+        <h1 className="text-2xl font-extrabold">Koleksi</h1>
         <div className="flex items-center gap-2">
-          {hydrated && profile ? (
+          {profile ? (
             <button
               type="button"
               onClick={() => setMemoryOpen(true)}
@@ -103,23 +131,21 @@ export function KoleksiClient() {
               <span>Main Memori</span>
             </button>
           ) : null}
-          <span className="text-lg font-bold">{hydrated ? Object.keys(collection).length : 0}</span>
+          <span className="text-lg font-bold">{ownedTotal}</span>
         </div>
       </div>
 
-      {hydrated && !profile ? (
+      {!profile ? (
         <p className="text-lg">Belum ada profil.</p>
       ) : (
         <div className="flex flex-col gap-4">
-          {hydrated && profile ? (
-            <>
-              <div className="rounded-3xl border-2 border-ink bg-white p-3.5 shadow-[0_3px_0_0_var(--color-ink)]">
+          <div className="rounded-3xl border-2 border-ink bg-white p-3.5 shadow-[0_3px_0_0_var(--color-ink)]">
                 <button
                   type="button"
                   onClick={() => setBadgesOpen((open) => !open)}
                   className="flex w-full items-center justify-between text-left"
                 >
-                  <span className="flex items-center gap-2 text-sm font-black text-ink">
+                  <span className="flex items-center gap-2 text-sm font-extrabold text-ink">
                     <Award className="h-4 w-4 text-sea" />
                     <span>
                       Lencana Pencapaian ({earnedCount}/{badges.length})
@@ -132,7 +158,7 @@ export function KoleksiClient() {
                   )}
                 </button>
                 {badgesOpen ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {badges.map((badge) => (
                       <div
                         key={badge.id}
@@ -143,8 +169,8 @@ export function KoleksiClient() {
                         }`}
                       >
                         <AchievementBadge badgeId={badge.id} earned={badge.earned} size="md" />
-                        <p className="mt-2 text-xs font-black leading-tight text-ink">{badge.title}</p>
-                        <p className="mt-1 text-[11px] leading-tight text-deep/75">
+                        <p className="mt-2 text-xs font-extrabold leading-tight text-ink">{badge.title}</p>
+                        <p className="mt-1 text-xs font-medium leading-tight text-deep/75">
                           {badge.progress}/{badge.target} · {badge.description}
                         </p>
                       </div>
@@ -164,18 +190,22 @@ export function KoleksiClient() {
                   >
                     Semua
                   </button>
-                  {regions.map((region) => (
-                    <button
-                      key={region.id}
-                      type="button"
-                      onClick={() => setRegionFilter(region.id)}
-                      className={`rounded-full border-2 border-ink px-3 py-1 text-xs font-extrabold ${
-                        regionFilter === region.id ? "bg-sea text-foam" : "bg-white text-ink"
-                      }`}
-                    >
-                      {region.name.replace(" Indonesia", "")}
-                    </button>
-                  ))}
+                  {regions.map((region) => {
+                    const regAnimals = animalsByRegion[region.id] ?? [];
+                    const regOwned = regAnimals.filter((a) => Boolean(collection[a.id])).length;
+                    return (
+                      <button
+                        key={region.id}
+                        type="button"
+                        onClick={() => setRegionFilter(region.id)}
+                        className={`rounded-full border-2 border-ink px-3 py-1 text-xs font-extrabold ${
+                          regionFilter === region.id ? "bg-sea text-foam" : "bg-white text-ink"
+                        }`}
+                      >
+                        {region.name} ({regOwned}/{regAnimals.length})
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="flex gap-1.5">
                   {(
@@ -189,7 +219,7 @@ export function KoleksiClient() {
                       key={item.id}
                       type="button"
                       onClick={() => setStatusFilter(item.id)}
-                      className={`rounded-full border border-ink px-2.5 py-0.5 text-[11px] font-bold ${
+                      className={`rounded-full border border-ink px-2.5 py-0.5 text-xs font-bold ${
                         statusFilter === item.id ? "bg-sun text-ink" : "bg-white/80 text-deep/80"
                       }`}
                     >
@@ -198,14 +228,12 @@ export function KoleksiClient() {
                   ))}
                 </div>
               </div>
-            </>
-          ) : null}
 
           {regions
             .filter((region) => regionFilter === "all" || region.id === regionFilter)
             .map((region) => {
-              const filteredAnimals = loadRegionAnimals(region.id).filter((animal) => {
-                const owned = hydrated && Boolean(collection[animal.id]);
+              const filteredAnimals = (animalsByRegion[region.id] ?? []).filter((animal) => {
+                const owned = Boolean(collection[animal.id]);
                 if (statusFilter === "owned") return owned;
                 if (statusFilter === "locked") return !owned;
                 return true;
@@ -214,9 +242,9 @@ export function KoleksiClient() {
               return (
                 <section key={region.id}>
                   <p className="mb-2 text-base font-bold text-deep/70">{region.name}</p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {filteredAnimals.map((animal) => {
-                      const owned = hydrated && Boolean(collection[animal.id]);
+                      const owned = Boolean(collection[animal.id]);
                       return (
                         <button
                           key={animal.id}
@@ -305,23 +333,31 @@ export function KoleksiClient() {
 
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-2xl font-black leading-tight text-ink">{selectedAnimal.name}</h2>
+                <h2 className="text-2xl font-extrabold leading-tight text-ink">{selectedAnimal.name}</h2>
                 <p className="mt-0.5 text-sm font-bold text-deep/75">{selectedAnimal.tagline}</p>
               </div>
               {VOCAL_ANIMAL_IDS.has(selectedAnimal.id) ? (
                 <button
                   type="button"
-                  onClick={() => playAnimalCall(selectedAnimal.id, 1.15)}
-                  className="flex min-h-9 shrink-0 items-center gap-1 rounded-full border-2 border-ink bg-sun px-3 text-xs font-extrabold text-ink shadow-[0_2px_0_0_var(--color-ink)] active:translate-y-0.5"
+                  onClick={() => {
+                    playAnimalCall(selectedAnimal.id, 1.15);
+                    setCallPlaying(true);
+                    if (callTimerRef.current) window.clearTimeout(callTimerRef.current);
+                    callTimerRef.current = window.setTimeout(() => setCallPlaying(false), 1200);
+                  }}
+                  className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full border-2 border-ink px-3 text-xs font-extrabold text-ink shadow-[0_2px_0_0_var(--color-ink)] active:translate-y-0.5 ${
+                    callPlaying ? "animate-pulse bg-coral text-white" : "bg-sun"
+                  }`}
                 >
                   <Volume2 className="h-3.5 w-3.5" />
-                  <span>Suara Hewan</span>
+                  <span>{callPlaying ? "Memutar..." : "Suara Hewan"}</span>
                 </button>
               ) : null}
             </div>
 
             {(() => {
               const animalMeters = getAnimalRealMeters(selectedAnimal);
+              const animalAxis = getAnimalAxisLabel(selectedAnimal);
               const refItem =
                 SIZE_REFERENCES.find((item) => item.id === sizeRefId) ?? SIZE_REFERENCES[0];
               const maxMeters = Math.max(animalMeters, refItem.meters);
@@ -330,7 +366,7 @@ export function KoleksiClient() {
               return (
                 <div className="mt-4 rounded-2xl border-2 border-ink bg-white p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-black text-ink">
+                    <span className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
                       <Ruler className="h-3.5 w-3.5 text-sea" />
                       <span>Seberapa Besar?</span>
                     </span>
@@ -340,7 +376,7 @@ export function KoleksiClient() {
                           key={item.id}
                           type="button"
                           onClick={() => setSizeRefId(item.id)}
-                          className={`rounded-full border border-ink px-2 py-0.5 text-[10px] font-extrabold ${
+                          className={`rounded-full border border-ink px-2 py-0.5 text-xs font-extrabold ${
                             sizeRefId === item.id ? "bg-sea text-foam" : "bg-foam text-ink"
                           }`}
                         >
@@ -351,9 +387,11 @@ export function KoleksiClient() {
                   </div>
                   <div className="space-y-1.5 text-xs font-bold">
                     <div>
-                      <div className="mb-0.5 flex justify-between">
-                        <span className="text-ink">{selectedAnimal.name}</span>
-                        <span className="text-coral">{formatSizeLabel(animalMeters)}</span>
+                      <div className="mb-0.5 flex justify-between gap-2">
+                        <span className="text-ink">
+                          {selectedAnimal.name} ({animalAxis})
+                        </span>
+                        <span className="shrink-0 text-coral">{formatSizeLabel(animalMeters)}</span>
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                         <div
@@ -363,9 +401,9 @@ export function KoleksiClient() {
                       </div>
                     </div>
                     <div>
-                      <div className="mb-0.5 flex justify-between">
-                        <span className="text-deep/75">{refItem.label}</span>
-                        <span className="text-sea">{formatSizeLabel(refItem.meters)}</span>
+                      <div className="mb-0.5 flex justify-between gap-2">
+                        <span className="text-deep/75">{refItem.axisLabel}</span>
+                        <span className="shrink-0 text-sea">{formatSizeLabel(refItem.meters)}</span>
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
                         <div
@@ -375,7 +413,7 @@ export function KoleksiClient() {
                       </div>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs font-semibold text-deep/80">
+                  <p className="mt-2 text-xs font-medium text-deep/80">
                     {describeSizeComparison(animalMeters, refItem.meters, refItem.label)}
                   </p>
                 </div>
@@ -384,24 +422,32 @@ export function KoleksiClient() {
 
             {selectedAnimal.story && selectedAnimal.story.length > 0 ? (
               <div className="mt-4 flex flex-col gap-2.5">
-                <p className="text-sm font-extrabold text-ink">Cerita Hewan</p>
-                {selectedAnimal.story.map((beat) => (
+                <p className="text-sm font-extrabold text-ink">
+                  Cerita Hewan ({selectedAnimal.story.length} bagian)
+                </p>
+                {selectedAnimal.story.map((beat, idx) => (
                   <div
                     key={beat.id}
                     className="rounded-2xl border-2 border-ink bg-white p-3"
                   >
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-coral">{beat.title}</p>
+                      <p className="text-xs font-extrabold text-coral">
+                        {idx + 1}/{selectedAnimal.story?.length} · {beat.title}
+                      </p>
                       <button
                         type="button"
-                        onClick={() => speak(beat.text)}
+                        onClick={() => (speaking ? stop() : speak(beat.text, { force: true }))}
                         className="flex items-center gap-1 rounded-full border border-ink bg-foam px-2.5 py-0.5 text-xs font-bold"
                       >
-                        <Volume2 className="h-3 w-3" />
-                        <span>Dengar</span>
+                        {speaking ? (
+                          <Square className="h-3 w-3 fill-current" />
+                        ) : (
+                          <Volume2 className="h-3 w-3" />
+                        )}
+                        <span>{speaking ? "Berhenti" : "Dengar"}</span>
                       </button>
                     </div>
-                    <p className="text-sm leading-snug text-deep/90">{beat.text}</p>
+                    <p className="text-sm font-medium leading-snug text-deep/90">{beat.text}</p>
                   </div>
                 ))}
               </div>

@@ -36,6 +36,7 @@ interface WorldAnimalProps {
   animal: Animal;
   collected: boolean;
   isFocused: boolean;
+  hiddenForMission?: boolean;
   phase: ScenePhase;
   playerPosRef: MutableRefObject<THREE.Vector3>;
   animalPositionsRef: MutableRefObject<Record<string, [number, number, number]>>;
@@ -69,6 +70,7 @@ export const WorldAnimal = memo(function WorldAnimal({
   animal,
   collected,
   isFocused,
+  hiddenForMission = false,
   phase,
   playerPosRef,
   animalPositionsRef,
@@ -311,10 +313,15 @@ export const WorldAnimal = memo(function WorldAnimal({
       bodyRef.current.rotation.x = pitchRef.current;
     }
     if (markerRef.current) {
-      const showMarker = phase === "explore" && !collected && !isFocused;
+      const pPos = playerPosRef.current;
+      const dx = cur[0] - pPos.x;
+      const dy = cur[1] - pPos.y;
+      const dz = cur[2] - pPos.z;
+      const withinBeaconRadius = dx * dx + dy * dy + dz * dz < 26 * 26;
+      const showMarker = phase === "explore" && !collected && !isFocused && withinBeaconRadius;
       markerRef.current.visible = showMarker;
       if (showMarker) {
-        markerRef.current.position.y = markerBaseY + Math.sin(t * 2.8 + (spot?.phaseOffset ?? 0)) * 0.18;
+        markerRef.current.position.y = markerBaseY + Math.sin(t * 2.8 + (spot?.phaseOffset ?? 0)) * 0.14;
         markerRef.current.rotation.y = t * 1.8;
       }
     }
@@ -330,7 +337,7 @@ export const WorldAnimal = memo(function WorldAnimal({
   const shadowRadius = Math.max(0.65, (animal.targetSize ?? 2) * 0.52);
 
   return (
-    <group ref={groupRef} onClick={handleSelect}>
+    <group ref={groupRef} onClick={handleSelect} visible={!hiddenForMission}>
       {movement === "ground" && shadowTex ? (
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
@@ -341,12 +348,12 @@ export const WorldAnimal = memo(function WorldAnimal({
         </mesh>
       ) : null}
       <group ref={markerRef} position={[0, markerBaseY, 0]} visible={false}>
-        <mesh scale={[0.85, 1.35, 0.85]}>
-          <octahedronGeometry args={[0.28, 0]} />
+        <mesh scale={[0.85, 1.3, 0.85]}>
+          <octahedronGeometry args={[0.15, 0]} />
           <meshBasicMaterial color="#ff6b4a" fog={false} />
         </mesh>
-        <mesh position={[0, 0.48, 0]}>
-          <sphereGeometry args={[0.11, 8, 8]} />
+        <mesh position={[0, 0.27, 0]}>
+          <sphereGeometry args={[0.065, 8, 8]} />
           <meshBasicMaterial color="#ffd15c" fog={false} />
         </mesh>
       </group>

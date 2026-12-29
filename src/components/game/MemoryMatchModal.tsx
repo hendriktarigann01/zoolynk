@@ -189,7 +189,7 @@ export function MemoryMatchModal({
           </div>
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-ink px-2.5 py-1 text-xs font-black tabular-nums ${
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-ink px-2.5 py-1 text-xs font-extrabold tabular-nums ${
                 underTarget ? "bg-sun/50 text-ink" : "bg-white text-deep/75"
               }`}
             >
@@ -253,7 +253,7 @@ export function MemoryMatchModal({
         {isComplete ? (
           <div className="mt-4 flex flex-col gap-2.5 rounded-2xl border-2 border-ink bg-sun/35 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-sm font-black text-ink">
+              <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink">
                 <Sparkles className="h-5 w-5 shrink-0 text-coral" />
                 <span>
                   Hebat! Selesai {shownSec} detik ({moves} langkah)
@@ -276,7 +276,7 @@ export function MemoryMatchModal({
           </div>
         ) : (
           <div className="mt-4 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold text-deep/70">
+            <p className="text-xs font-bold text-deep/70">
               Selesaikan ≤ {targetSec} detik untuk Lencana Jago Memori
             </p>
             <button

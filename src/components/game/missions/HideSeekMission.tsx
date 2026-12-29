@@ -59,7 +59,13 @@ const REGION_SPOTS: Record<string, readonly SpotDef[]> = {
   ],
 };
 
-export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: MissionViewProps) {
+export function HideSeekMission({
+  mission,
+  regionId,
+  hintShown,
+  onAnswer,
+  onWrongAttempt,
+}: MissionViewProps) {
   const [round, setRound] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [foundSpot, setFoundSpot] = useState<number | null>(null);
@@ -98,6 +104,7 @@ export function HideSeekMission({ mission, regionId, hintShown, onAnswer }: Miss
       return;
     }
     setCheckedWrong((prev) => [...prev, idx]);
+    onWrongAttempt?.();
     setFeedback("Belum di sini, coba periksa tempat lain!");
   }
 

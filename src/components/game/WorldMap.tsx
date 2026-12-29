@@ -24,7 +24,7 @@ interface WorldMapProps {
   animalPositionsRef: MutableRefObject<Record<string, [number, number, number]>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onNavigateTo: (x: number, z: number, y?: number) => void;
+  onNavigateTo: (x: number, z: number, y?: number, animalId?: string) => void;
 }
 
 function project(wx: number, wz: number, cx: number, cy: number, radiusPx: number, worldRadius: number) {
@@ -105,7 +105,7 @@ export const WorldMap = memo(function WorldMap({
         type="button"
         onClick={() => onOpenChange(true)}
         aria-label={`Buka ${world.mapTitle.toLowerCase()}`}
-        className="pointer-events-auto h-20 w-20 shrink-0 rounded-full p-0 drop-shadow-[0_4px_0_var(--color-ink)] transition active:translate-y-0.5 sm:h-24 sm:w-24"
+        className="pointer-events-auto relative h-20 w-20 shrink-0 rounded-full p-0 drop-shadow-[0_4px_0_var(--color-ink)] transition active:translate-y-0.5 sm:h-24 sm:w-24"
       >
         <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
           <circle cx="50" cy="50" r="47" fill={world.mapWaterColor} stroke="#072a3a" strokeWidth="4.5" />
@@ -149,6 +149,9 @@ export const WorldMap = memo(function WorldMap({
             <path d="M0 -8 L6 7 L0 3.5 L-6 7 Z" fill="#ffd15c" stroke="#072a3a" strokeWidth="2" />
           </g>
         </svg>
+        <span className="pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border border-ink bg-foam px-2 py-0.5 text-xs font-extrabold leading-none text-ink">
+          Peta
+        </span>
       </button>
 
       {open ? (
@@ -203,19 +206,31 @@ export const WorldMap = memo(function WorldMap({
 
               {world.zones.map((zone) => {
                 const pt = project(zone.x, zone.z, 160, 160, 136, world.worldRadius);
+                const lx = Math.max(58, Math.min(262, pt.mx));
+                const ly = Math.max(34, Math.min(286, pt.my));
+                const pillWidth = Math.min(118, Math.max(58, zone.name.length * 6.4 + 14));
                 return (
-                  <text
-                    key={zone.name}
-                    x={pt.mx}
-                    y={pt.my}
-                    textAnchor="middle"
-                    fill="#f4fbf8"
-                    fillOpacity="0.78"
-                    fontSize="10"
-                    fontWeight="700"
-                  >
-                    {zone.name}
-                  </text>
+                  <g key={zone.name} className="pointer-events-none">
+                    <rect
+                      x={lx - pillWidth / 2}
+                      y={ly - 10}
+                      width={pillWidth}
+                      height={18}
+                      rx={9}
+                      fill="#072a3a"
+                      fillOpacity="0.62"
+                    />
+                    <text
+                      x={lx}
+                      y={ly + 2.5}
+                      textAnchor="middle"
+                      fill="#f4fbf8"
+                      fontSize="10"
+                      fontWeight="700"
+                    >
+                      {zone.name}
+                    </text>
+                  </g>
                 );
               })}
 
@@ -228,7 +243,7 @@ export const WorldMap = memo(function WorldMap({
                     onClick={(event) => {
                       event.stopPropagation();
                       const live = animalPositionsRef.current[a.id];
-                      onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y);
+                      onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y, a.id);
                     }}
                     className="cursor-pointer"
                   >
@@ -287,7 +302,7 @@ export const WorldMap = memo(function WorldMap({
                   type="button"
                   onClick={() => {
                     const live = animalPositionsRef.current[a.id];
-                    onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y);
+                    onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y, a.id);
                   }}
                   className="flex min-h-10 items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-white px-2.5 py-1.5 text-left text-xs font-bold text-ink"
                 >
@@ -299,7 +314,7 @@ export const WorldMap = memo(function WorldMap({
                     />
                     <span className="truncate">{a.name}</span>
                   </span>
-                  <span className="shrink-0 text-[10px] font-extrabold text-deep/70">
+                  <span className="shrink-0 text-xs font-extrabold text-deep/70">
                     {a.collected ? "Sudah" : "Belum"}
                   </span>
                 </button>

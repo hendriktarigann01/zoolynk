@@ -66,7 +66,7 @@ function buildPondBubbles(missionId: string, answer: string, options: string[]):
   }));
 }
 
-export function ForageMission({ mission, onAnswer }: MissionViewProps) {
+export function ForageMission({ mission, onAnswer, onWrongAttempt }: MissionViewProps) {
   const bubbles = useMemo(
     () => buildPondBubbles(mission.id, mission.answer, mission.options),
     [mission.id, mission.answer, mission.options],
@@ -78,6 +78,7 @@ export function ForageMission({ mission, onAnswer }: MissionViewProps) {
   function handleTap(bubble: PondBubble) {
     if (done || collectedIds.includes(bubble.id)) return;
     if (!bubble.isTarget) {
+      onWrongAttempt?.();
       setWarningText(`Hindari ${bubble.label} — ketuk ${mission.answer}!`);
       return;
     }

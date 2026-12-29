@@ -33,6 +33,7 @@ export interface TapTarget {
   x: number;
   z: number;
   y?: number;
+  animalId?: string;
 }
 
 interface ExplorerVehicleProps {
@@ -42,6 +43,8 @@ interface ExplorerVehicleProps {
   playerPosRef: MutableRefObject<THREE.Vector3>;
   playerYawRef: MutableRefObject<number>;
   solidsRef: MutableRefObject<Record<string, Obstacle>>;
+  animalPositionsRef?: MutableRefObject<Record<string, [number, number, number]>>;
+  onArrivedTarget?: () => void;
   frozen: boolean;
   visible?: boolean;
 }
@@ -76,6 +79,8 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
   playerPosRef,
   playerYawRef,
   solidsRef,
+  animalPositionsRef,
+  onArrivedTarget,
   frozen,
   visible = true,
 }: ExplorerVehicleProps) {
@@ -117,14 +122,20 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
 
       const tap = tapTargetRef.current;
       if (tap && mag <= 0.08) {
-        const dx = tap.x - pos.x;
-        const dz = tap.z - pos.z;
+        const live = tap.animalId ? animalPositionsRef?.current[tap.animalId] : undefined;
+        const targetX = live ? live[0] : tap.x;
+        const targetY = live ? live[1] : tap.y;
+        const targetZ = live ? live[2] : tap.z;
+        const dx = targetX - pos.x;
+        const dz = targetZ - pos.z;
         const dist = Math.hypot(dx, dz);
-        const dyTarget = tap.y === undefined ? 0 : tap.y - pos.y;
-        if (dist < 0.75 && Math.abs(dyTarget) < 0.6) {
+        const dyTarget = targetY === undefined ? 0 : targetY - pos.y;
+        const stopDist = tap.animalId ? 2.4 : 0.75;
+        if (dist < stopDist && (world.surfaceLocked || Math.abs(dyTarget) < 1.2)) {
           tapTargetRef.current = null;
+          onArrivedTarget?.();
         } else {
-          if (dist >= 0.75) {
+          if (dist >= stopDist) {
             const { ax, az } = computeObstacleAvoidance(
               pos.x,
               pos.z,
@@ -135,15 +146,17 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
               obstacles,
               1.6,
             );
-            const rx = (dx / dist) * SPEED + ax;
-            const rz = (dz / dist) * SPEED + az;
+            // Gently steer tangentially if stalled against an obstacle
+            const tangentBoost = stuckRef.current > 0.45 ? 0.65 : 0;
+            const rx = (dx / dist) * SPEED + ax + (-dz / dist) * SPEED * tangentBoost;
+            const rz = (dz / dist) * SPEED + az + (dx / dist) * SPEED * tangentBoost;
             const rMag = Math.hypot(rx, rz);
             if (rMag > 0.01) {
               vx = (rx / rMag) * SPEED;
               vz = (rz / rMag) * SPEED;
             }
           }
-          if (tap.y !== undefined && Math.abs(manual.y) <= 0.1 && Math.abs(dyTarget) >= 0.3) {
+          if (targetY !== undefined && Math.abs(manual.y) <= 0.1 && Math.abs(dyTarget) >= 0.3) {
             vy = Math.sign(dyTarget) * Math.min(VERTICAL_SPEED, Math.abs(dyTarget) * 2.5);
           }
         }
@@ -191,9 +204,10 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
     const wantedDist = Math.hypot(vx, vz) * dt;
     if (tapTargetRef.current && wantedDist > 0.01 && movedDist < wantedDist * 0.2) {
       stuckRef.current += dt;
-      if (stuckRef.current > 1.2) {
+      if (stuckRef.current > 1.8) {
         tapTargetRef.current = null;
         stuckRef.current = 0;
+        onArrivedTarget?.();
       }
     } else {
       stuckRef.current = 0;
@@ -223,13 +237,18 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
     }
 
     if (trailRef.current) {
-      trailRef.current.visible = visible && (moving || Math.abs(vy) > 0.5);
-      trailRef.current.position.z = -1.2 - ((t * 2.0) % 0.9);
+      const isMoving = moving || Math.abs(vy) > 0.5;
+      trailRef.current.visible = visible && isMoving;
+      const cycle = (t * 1.8) % 1;
+      trailRef.current.position.z = -1.1 - cycle * 0.7;
+      if (world.explorerEffect === "wake") {
+        const s = 0.75 + cycle * 0.9;
+        trailRef.current.scale.set(s, 1, s);
+      } else {
+        trailRef.current.position.y = world.explorerEffect === "glow" ? Math.sin(t * 4) * 0.08 : cycle * 0.25;
+      }
     }
   });
-
-  const trailColor =
-    world.explorerEffect === "glow" ? "#ffe484" : world.explorerEffect === "wake" ? "#dff7fa" : "#f4fbf8";
 
   return (
     <group ref={groupRef} position={world.playerStart} visible={visible}>
@@ -238,15 +257,49 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
           <VehicleMesh modelUrl={world.explorerModelUrl} size={world.explorerSize} />
         </Suspense>
       </group>
-      <group ref={trailRef} position={[0, 0, -1.2]}>
-        <mesh position={[-0.14, 0.08, 0]}>
-          <sphereGeometry args={[0.1, 6, 6]} />
-          <meshStandardMaterial color={trailColor} />
-        </mesh>
-        <mesh position={[0.12, -0.05, -0.35]}>
-          <sphereGeometry args={[0.07, 6, 6]} />
-          <meshStandardMaterial color={trailColor} />
-        </mesh>
+      <group ref={trailRef} position={[0, 0, -1.1]}>
+        {world.explorerEffect === "wake" ? (
+          <>
+            <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.28, 0.42, 16]} />
+              <meshStandardMaterial color="#e0f7fa" transparent opacity={0.42} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, -0.18, -0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.42, 0.58, 16]} />
+              <meshStandardMaterial color="#bae6fd" transparent opacity={0.28} side={THREE.DoubleSide} />
+            </mesh>
+          </>
+        ) : world.explorerEffect === "glow" ? (
+          <>
+            <mesh position={[-0.16, 0.08, 0]}>
+              <dodecahedronGeometry args={[0.07, 0]} />
+              <meshStandardMaterial color="#fde68a" transparent opacity={0.65} emissive="#f59e0b" emissiveIntensity={0.4} />
+            </mesh>
+            <mesh position={[0.14, -0.04, -0.3]}>
+              <dodecahedronGeometry args={[0.06, 0]} />
+              <meshStandardMaterial color="#a7f3d0" transparent opacity={0.6} emissive="#34d399" emissiveIntensity={0.35} />
+            </mesh>
+            <mesh position={[0.02, 0.14, -0.55]}>
+              <dodecahedronGeometry args={[0.05, 0]} />
+              <meshStandardMaterial color="#fef08a" transparent opacity={0.5} />
+            </mesh>
+          </>
+        ) : (
+          <>
+            <mesh position={[-0.14, 0.06, 0]}>
+              <sphereGeometry args={[0.08, 8, 8]} />
+              <meshStandardMaterial color="#bae6fd" transparent opacity={0.5} />
+            </mesh>
+            <mesh position={[0.12, 0.16, -0.28]}>
+              <sphereGeometry args={[0.06, 8, 8]} />
+              <meshStandardMaterial color="#e0f2fe" transparent opacity={0.45} />
+            </mesh>
+            <mesh position={[-0.04, 0.28, -0.52]}>
+              <sphereGeometry args={[0.045, 8, 8]} />
+              <meshStandardMaterial color="#ffffff" transparent opacity={0.4} />
+            </mesh>
+          </>
+        )}
       </group>
     </group>
   );

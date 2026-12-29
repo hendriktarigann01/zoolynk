@@ -10,7 +10,7 @@ import type { Animal, Region } from "../../game/types";
 
 export const REGION_HUTAN: Region = {
   "id": "hutan-tropis-asia",
-  "name": "Hutan Tropis Indonesia",
+  "name": "Hutan Tropis",
   "order": 2,
   "status": "published",
   "biome": "hutan hujan tropis",

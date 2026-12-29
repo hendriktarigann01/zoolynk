@@ -24,10 +24,10 @@ export function BreakSheet({ minutes, onRest, onContinue }: BreakSheetProps) {
         <p className="mt-2 type-body text-deep/80">Sudah {minutes} menit bermain.</p>
         <div className="mt-6 flex flex-col gap-3">
           <BigButton tone="sea" className="w-full" onClick={onRest}>
-            Istirahat
+            Istirahat &amp; pulang
           </BigButton>
           <BigButton tone="plain" className="w-full" onClick={onContinue}>
-            Sebentar lagi
+            Sebentar lagi (+5 menit)
           </BigButton>
         </div>
       </div>

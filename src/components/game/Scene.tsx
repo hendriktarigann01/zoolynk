@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { BigButton } from "@/components/ui/BigButton";
 import { SWIM_TIME_UNIFORM } from "@/lib/game/model-tuning";
 import { getQualityProfile } from "@/lib/game/quality";
+import { sampleTerrainHeight } from "@/lib/game/world-math";
 import type { WorldConfig } from "@/lib/game/worlds/types";
 import { SceneEnvironment } from "./SceneEnvironment";
 
@@ -76,6 +77,7 @@ class SceneErrorBoundary extends Component<
 }
 
 function SceneCamera({
+  world,
   phase,
   entering,
   playerPosRef,
@@ -84,6 +86,7 @@ function SceneCamera({
   cameraOrbitRef,
   startPos,
 }: {
+  world: WorldConfig;
   phase: ScenePhase;
   entering: boolean;
   playerPosRef: MutableRefObject<THREE.Vector3>;
@@ -101,7 +104,8 @@ function SceneCamera({
     SWIM_TIME_UNIFORM.value = state.clock.elapsedTime;
     const p = playerPosRef.current;
     const f = focusPosRef.current;
-    const dist = Math.max(3.6, focusSizeRef.current * 1.4);
+    const focusSize = Math.max(0.8, focusSizeRef.current);
+    const dist = Math.max(3.8, focusSize * 1.65 + 1.1);
     const aspect = size.width / Math.max(size.height, 1);
 
     if (entering && phase === "explore") {
@@ -123,16 +127,27 @@ function SceneCamera({
         p.z - Math.cos(orbit.yaw) * 2.5,
       );
     } else if (phase === "amati" || phase === "misi") {
+      const lookY = f.y + Math.min(focusSize * 0.45, 2.2);
+      const rawCamY = f.y + Math.max(0.85, focusSize * 0.55);
       if (aspect >= 1.15) {
-        targetPos.current.set(f.x + dist * 0.22, f.y + 0.55, f.z + dist * 1.15);
-        targetLook.current.set(f.x + dist * 0.34, f.y, f.z);
+        const camX = f.x + dist * 0.22;
+        const camZ = f.z + dist * 1.15;
+        const camY = Math.max(rawCamY, sampleTerrainHeight(camX, camZ, world) + 0.9);
+        targetPos.current.set(camX, camY, camZ);
+        targetLook.current.set(f.x + dist * 0.34, lookY, f.z);
       } else {
-        targetPos.current.set(f.x, f.y + 0.35, f.z + dist * 1.25);
-        targetLook.current.set(f.x, f.y - dist * 0.3, f.z);
+        const camX = f.x;
+        const camZ = f.z + dist * 1.25;
+        const camY = Math.max(rawCamY, sampleTerrainHeight(camX, camZ, world) + 0.9);
+        targetPos.current.set(camX, camY, camZ);
+        targetLook.current.set(f.x, lookY - dist * 0.22, f.z);
       }
     } else {
-      targetPos.current.set(f.x, f.y + 0.55, f.z + dist * 1.2);
-      targetLook.current.set(f.x, f.y - 0.4, f.z);
+      const camX = f.x;
+      const camZ = f.z + dist * 1.2;
+      const camY = Math.max(f.y + Math.max(0.85, focusSize * 0.55), sampleTerrainHeight(camX, camZ, world) + 0.9);
+      targetPos.current.set(camX, camY, camZ);
+      targetLook.current.set(f.x, f.y - 0.35, f.z);
     }
 
     const alpha = Math.min(1, delta * (entering ? 2.4 : 5.5));
@@ -231,6 +246,7 @@ export function Scene({
         <SunLight world={world} />
         <directionalLight position={[-24, 14, -30]} color={world.skyColors[2]} intensity={0.75} />
         <SceneCamera
+          world={world}
           phase={phase}
           entering={entering}
           playerPosRef={playerPosRef}

@@ -8,12 +8,18 @@
 
 "use client";
 
-import { Check, Footprints, Heart, ShieldAlert } from "lucide-react";
+import { Check, Compass, Footprints, Heart } from "lucide-react";
 import { useMemo, useState } from "react";
 import { pickDeterministicSlot } from "@/lib/game/mission-select";
 import type { MissionViewProps } from "../MissionPanel";
 
 const TOTAL_STEPS = 3;
+
+const REGION_SAFE_PATHS: Record<string, readonly [string, string, string]> = {
+  "terumbu-karang": ["Arus Tenang", "Celah Karang", "Pasir Bersih"],
+  "hutan-tropis-asia": ["Jalan Setapak", "Rerumputan Rata", "Jembatan Akar"],
+  "sungai-danau-rawa": ["Air Tenang", "Tepian Dangkal", "Aliran Teduh"],
+};
 
 const REGION_HAZARDS: Record<string, readonly [string, string, string]> = {
   "terumbu-karang": ["Arus Deras", "Jaring Sampah", "Karang Tajam"],
@@ -21,21 +27,29 @@ const REGION_HAZARDS: Record<string, readonly [string, string, string]> = {
   "sungai-danau-rawa": ["Pusaran Air", "Sampah Plastik", "Lumpur Dalam"],
 };
 
-export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: MissionViewProps) {
+export function TrailGuideMission({
+  mission,
+  regionId,
+  hintShown,
+  onAnswer,
+  onWrongAttempt,
+}: MissionViewProps) {
   const [step, setStep] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  const safePaths = REGION_SAFE_PATHS[regionId ?? ""] ?? REGION_SAFE_PATHS["hutan-tropis-asia"];
   const hazards = REGION_HAZARDS[regionId ?? ""] ?? REGION_HAZARDS["hutan-tropis-asia"];
 
   const tiles = useMemo(() => {
     const safeSlot = pickDeterministicSlot(`${mission.id}-${step}`, 3);
+    const safeLabel = safePaths[step % safePaths.length];
     return [0, 1, 2].map((slot) => {
       const isSafe = slot === safeSlot;
-      const label = isSafe ? "Jalur Aman" : hazards[(slot + step) % hazards.length];
+      const label = isSafe ? safeLabel : hazards[(slot + step) % hazards.length];
       return { slot, isSafe, label };
     });
-  }, [mission.id, step, hazards]);
+  }, [mission.id, step, safePaths, hazards]);
 
   function handleStep(isSafe: boolean) {
     if (done) return;
@@ -50,7 +64,8 @@ export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: Mi
       }
       return;
     }
-    setFeedback("Ada rintangan! Pilih jalur aman.");
+    onWrongAttempt?.();
+    setFeedback("Ada rintangan! Pilih jalur yang aman.");
   }
 
   return (
@@ -69,7 +84,7 @@ export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: Mi
           return (
             <div
               key={idx}
-              className={`flex h-9 flex-1 items-center justify-center rounded-xl border-2 text-xs font-black transition ${
+              className={`flex h-9 flex-1 items-center justify-center rounded-xl border-2 text-xs font-extrabold transition ${
                 cleared
                   ? "border-leaf bg-leaf/35 text-ink"
                   : idx === step
@@ -97,19 +112,13 @@ export function TrailGuideMission({ mission, regionId, hintShown, onAnswer }: Mi
             key={`${step}-${tile.slot}`}
             type="button"
             onClick={() => handleStep(tile.isSafe)}
-            className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-2 text-xs font-extrabold transition active:scale-95 ${
-              tile.isSafe
-                ? hintShown
-                  ? "border-sun bg-sun/45 text-ink ring-2 ring-coral shadow-[0_4px_0_0_var(--color-ink)]"
-                  : "border-ink bg-white text-ink shadow-[0_4px_0_0_var(--color-ink)]"
-                : "border-ink/75 bg-coral/15 text-deep shadow-[0_4px_0_0_var(--color-ink)]"
+            className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-2 text-xs font-extrabold shadow-[0_4px_0_0_var(--color-ink)] transition active:scale-95 ${
+              tile.isSafe && hintShown
+                ? "border-sun bg-sun/35 text-ink ring-2 ring-coral"
+                : "border-ink bg-white text-ink"
             }`}
           >
-            {tile.isSafe ? (
-              <Footprints className="h-6 w-6 text-sea" />
-            ) : (
-              <ShieldAlert className="h-6 w-6 text-coral" />
-            )}
+            <Compass className="h-6 w-6 text-sea" />
             <span className="line-clamp-2 text-center type-caption leading-tight">{tile.label}</span>
           </button>
         ))}

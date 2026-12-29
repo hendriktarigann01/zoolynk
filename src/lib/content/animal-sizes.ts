@@ -79,14 +79,23 @@ export const ANIMAL_REAL_METERS: Record<string, number> = {
 export interface SizeReference {
   id: "child" | "boat" | "car";
   label: string;
+  axisLabel: string;
   meters: number;
 }
 
 export const SIZE_REFERENCES: SizeReference[] = [
-  { id: "child", label: "Anak 6 Thn", meters: 1.15 },
-  { id: "boat", label: "Perahu", meters: 3.5 },
-  { id: "car", label: "Mobil", meters: 4.5 },
+  { id: "child", label: "Anak 6 Thn", axisLabel: "Tinggi anak 6 thn", meters: 1.15 },
+  { id: "boat", label: "Perahu", axisLabel: "Panjang perahu", meters: 3.5 },
+  { id: "car", label: "Mobil", axisLabel: "Panjang mobil", meters: 4.5 },
 ];
+
+export function getAnimalAxisLabel(animal: Pick<Animal, "id">): string {
+  if (animal.id === "gajah-sumatra") return "Tinggi bahu";
+  if (animal.id === "pari-manta" || animal.id === "elang-jawa" || animal.id === "kupu-sayap-burung") {
+    return "Rentang sayap";
+  }
+  return "Panjang tubuh";
+}
 
 export function getAnimalRealMeters(animal: Pick<Animal, "id" | "targetSize">): number {
   return ANIMAL_REAL_METERS[animal.id] ?? Math.max(0.1, (animal.targetSize ?? 1.5) * 0.6);

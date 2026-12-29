@@ -11,6 +11,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AccountModeInfo } from "@/components/ui/AccountModeInfo";
 import { BigButton } from "@/components/ui/BigButton";
 import { ZoolynkLogo } from "@/components/ui/ZoolynkLogo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -32,6 +33,7 @@ export function LoginClient() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
   const [error, setError] = useState(
     params.get("error") === "auth_callback"
       ? "Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Silakan masuk atau daftar ulang."
@@ -65,6 +67,31 @@ export function LoginClient() {
     setBusy(false);
 
     router.push(safeNext(params.get("next")));
+  }
+
+  async function handleResetPassword() {
+    const cleanEmail = email.trim();
+    if (!cleanEmail.includes("@")) {
+      setError("Masukkan alamat email orang tua terlebih dahulu.");
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setError("Mode lokal aktif — sambungkan Supabase di .env.local untuk reset kata sandi.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setResetMessage("");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/orang-tua`,
+    });
+    setBusy(false);
+    if (resetError) {
+      setError(resetError.message);
+      return;
+    }
+    setResetMessage("Tautan atur ulang kata sandi telah dikirim ke email Anda.");
   }
 
   return (
@@ -108,7 +135,19 @@ export function LoginClient() {
           className="w-full rounded-2xl border-2 border-ink px-4 py-3 text-lg"
         />
 
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleResetPassword}
+            className="text-xs font-bold text-sea underline"
+          >
+            Lupa kata sandi?
+          </button>
+        </div>
+
         {error ? <p className="text-sm font-bold text-coral">{error}</p> : null}
+        {resetMessage ? <p className="text-sm font-bold text-leaf">{resetMessage}</p> : null}
 
         <BigButton
           type="submit"
@@ -123,6 +162,8 @@ export function LoginClient() {
           Belum punya akun? Daftar
         </Link>
       </form>
+
+      <AccountModeInfo />
     </main>
   );
 }

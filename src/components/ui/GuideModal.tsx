@@ -8,8 +8,9 @@
 
 "use client";
 
-import { BookOpen, Compass, Gamepad2, ShieldCheck, Volume2, X } from "lucide-react";
+import { BookOpen, Compass, Gamepad2, ShieldCheck, Square, Volume2, X } from "lucide-react";
 import { useEffect } from "react";
+import { useSpeech } from "@/lib/game/useSpeech";
 import { BigButton } from "./BigButton";
 
 interface GuideModalProps {
@@ -21,12 +22,12 @@ const GUIDE_ITEMS = [
   {
     Icon: Compass,
     title: "1. Pilih Umur & Dunia 3D",
-    text: "Ada 3 bioma Nusantara (Terumbu Karang, Hutan Tropis Indonesia, dan Sungai & Rawa) berisi 60 satwa dengan tingkat tantangan yang menyesuaikan umur 3–12 tahun.",
+    text: "Ada 3 bioma Nusantara (Terumbu Karang, Hutan Tropis, dan Sungai & Rawa) berisi 60 satwa dengan tingkat tantangan yang menyesuaikan umur 3–12 tahun.",
   },
   {
     Icon: Gamepad2,
     title: "2. Jelajahi Dunia dengan Mudah",
-    text: "Gunakan joystick di kiri (atau ketuk lantai 3D / tombol panah keyboard) untuk bergerak, seret layar untuk memutar kamera, serta tombol Naik/Turun saat menyelam atau menerbangkan drone.",
+    text: "Tahan joystick di kiri (atau tombol panah keyboard) untuk bergerak, geser layar untuk memutar kamera, gunakan tombol Naik/Turun saat menyelam atau terbang, dan ketuk Peta di pojok atas untuk langsung menuju satwa.",
   },
   {
     Icon: Volume2,
@@ -46,16 +47,26 @@ const GUIDE_ITEMS = [
 ] as const;
 
 export function GuideModal({ open, onClose }: GuideModalProps) {
+  const { speak, stop, speaking } = useSpeech();
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stop();
+      return;
+    }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      stop();
+    };
+  }, [open, onClose, stop]);
 
   if (!open) return null;
+
+  const fullGuideSpeech = GUIDE_ITEMS.map((item) => `${item.title}. ${item.text}`).join(" ");
 
   return (
     <div
@@ -69,19 +80,33 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
         className="zoolynk-scroll flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-[2rem] border-2 border-ink bg-foam shadow-[0_8px_0_0_var(--color-ink)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 bg-white px-5 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b-2 border-ink/15 bg-white px-5 py-4">
+          <div className="min-w-0">
             <h2 className="type-heading text-ink">Panduan Zoolynk</h2>
-            <p className="type-caption text-deep/70">Cara bermain & panduan orang tua</p>
+            <p className="type-caption text-deep/70">Cara bermain &amp; panduan orang tua</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup panduan"
-            className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-foam text-ink"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => (speaking ? stop() : speak(fullGuideSpeech, { force: true }))}
+              className="flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-sun px-3 text-xs font-extrabold text-ink"
+            >
+              {speaking ? (
+                <Square className="h-3.5 w-3.5 fill-current" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" />
+              )}
+              <span>{speaking ? "Berhenti" : "Dengar"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup panduan"
+              className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-foam text-ink"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="zoolynk-scroll flex-1 space-y-3 overflow-y-auto p-5">

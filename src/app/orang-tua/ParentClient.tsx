@@ -43,6 +43,69 @@ const ADULT_CHALLENGES = [
   { q: "9 × 3", a: "27" },
 ] as const;
 
+interface AdultGateCardProps {
+  title: string;
+  description: string;
+  question: string;
+  answer: string;
+  error: boolean;
+  submitLabel: string;
+  inputAriaLabel: string;
+  onChangeAnswer: (digits: string) => void;
+  onSubmit: () => void;
+  onCancel?: () => void;
+}
+
+function AdultGateCard({
+  title,
+  description,
+  question,
+  answer,
+  error,
+  submitLabel,
+  inputAriaLabel,
+  onChangeAnswer,
+  onSubmit,
+  onCancel,
+}: AdultGateCardProps) {
+  return (
+    <section className="rounded-3xl border-2 border-ink bg-white p-5 shadow-[0_6px_0_0_var(--color-ink)]">
+      <p className="mb-1 text-lg font-extrabold text-ink">{title}</p>
+      <p className="mb-4 text-sm font-medium leading-relaxed text-deep/80">{description}</p>
+      <p className="mb-3 rounded-2xl border border-ink/20 bg-foam py-3 text-center text-2xl font-extrabold text-ink">
+        {question} = ?
+      </p>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={answer}
+        onChange={(event) => onChangeAnswer(event.target.value.replace(/\D/g, "").slice(0, 3))}
+        placeholder="Jawaban"
+        aria-label={inputAriaLabel}
+        className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-center text-2xl font-bold"
+      />
+      {error ? (
+        <p className="mb-3 text-sm font-bold text-coral">Jawaban belum tepat, coba lagi.</p>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <BigButton tone="sea" className="w-full" onClick={onSubmit}>
+          {submitLabel}
+        </BigButton>
+        {onCancel ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-10 text-center text-sm font-bold text-deep/75 underline"
+          >
+            Kembali ke PIN
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function ParentClient() {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -61,6 +124,10 @@ export function ParentClient() {
   const [pinInput, setPinInput] = useState("");
   const [newPin, setNewPin] = useState("");
   const [pinError, setPinError] = useState(false);
+  const [wrongPinAttempts, setWrongPinAttempts] = useState(0);
+  const [pinCooldownUntil, setPinCooldownUntil] = useState(0);
+  const [cooldownLeftSec, setCooldownLeftSec] = useState(0);
+  const [recoveringPin, setRecoveringPin] = useState(false);
   const [nickname, setNickname] = useState("");
   const [age, setAge] = useState(5);
   const [avatar, setAvatar] = useState<string>(AVATARS[0]);
@@ -123,23 +190,54 @@ export function ParentClient() {
     });
   }, [configured]);
 
+  useEffect(() => {
+    if (pinCooldownUntil <= Date.now()) return;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((pinCooldownUntil - Date.now()) / 1000));
+      setCooldownLeftSec(remaining);
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pinCooldownUntil]);
+
   if (!hydrated) return <PageLoader label="Memuat area orang tua..." />;
 
   const needsPin = parentPin !== null && !unlocked;
   const needsAdultGate = parentPin === null && !adultVerified;
 
   function submitPin() {
+    if (Date.now() < pinCooldownUntil) return;
     if (pinInput === parentPin) {
       setUnlocked(true);
       setPinError(false);
+      setWrongPinAttempts(0);
     } else {
       setPinError(true);
+      const nextAttempts = wrongPinAttempts + 1;
+      if (nextAttempts >= 3) {
+        setPinCooldownUntil(Date.now() + 15_000);
+        setCooldownLeftSec(15);
+        setWrongPinAttempts(0);
+      } else {
+        setWrongPinAttempts(nextAttempts);
+      }
     }
     setPinInput("");
   }
 
   function submitAdultGate() {
     if (adultAnswer.trim() === adultChallenge.a) {
+      if (recoveringPin) {
+        setParentPin(null);
+        setUnlocked(true);
+        setRecoveringPin(false);
+        setPinError(false);
+        setWrongPinAttempts(0);
+        setPinCooldownUntil(0);
+        setCooldownLeftSec(0);
+      }
       setAdultVerified(true);
       setAdultError(false);
     } else {
@@ -204,48 +302,74 @@ export function ParentClient() {
       ) : null}
 
       {needsPin ? (
-        <section className="rounded-3xl border-2 border-ink bg-white p-5">
-          <p className="mb-3 text-lg font-bold">Masukkan PIN</p>
-          <div className="mb-3">
-            <PinDotsInput
-              value={pinInput}
-              onChange={setPinInput}
-              placeholder="PIN 4 angka"
-              ariaLabel="Masukkan PIN 4 angka"
-            />
-          </div>
-          {pinError ? <p className="mb-3 text-base font-bold text-coral">PIN salah</p> : null}
-          <BigButton tone="sea" className="w-full" onClick={submitPin}>
-            Buka
-          </BigButton>
-        </section>
-      ) : needsAdultGate ? (
-        <section className="rounded-3xl border-2 border-ink bg-white p-5 shadow-[0_6px_0_0_var(--color-ink)]">
-          <p className="mb-1 text-lg font-black text-ink">Verifikasi Orang Tua</p>
-          <p className="mb-4 text-sm leading-relaxed text-deep/80">
-            Area ini khusus orang tua/wali. Jawab hitungan singkat di bawah untuk masuk, lalu buat
-            PIN 4 angka agar pengaturan terkunci.
-          </p>
-          <p className="mb-3 rounded-2xl border border-ink/20 bg-foam py-3 text-center text-2xl font-black text-ink">
-            {adultChallenge.q} = ?
-          </p>
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={adultAnswer}
-            onChange={(event) => setAdultAnswer(event.target.value.replace(/\D/g, "").slice(0, 3))}
-            placeholder="Jawaban"
-            aria-label="Jawaban verifikasi orang tua"
-            className="mb-3 w-full rounded-2xl border-2 border-ink px-4 py-3 text-center text-2xl font-bold"
+        recoveringPin ? (
+          <AdultGateCard
+            title="Reset PIN Orang Tua"
+            description="Jawab hitungan singkat berikut untuk membuka area orang tua dan mengatur PIN baru."
+            question={adultChallenge.q}
+            answer={adultAnswer}
+            error={adultError}
+            submitLabel="Reset PIN & Buka"
+            inputAriaLabel="Jawaban verifikasi reset PIN"
+            onChangeAnswer={setAdultAnswer}
+            onSubmit={submitAdultGate}
+            onCancel={() => {
+              setRecoveringPin(false);
+              setAdultError(false);
+              setAdultAnswer("");
+            }}
           />
-          {adultError ? (
-            <p className="mb-3 text-sm font-bold text-coral">Jawaban belum tepat, coba lagi.</p>
-          ) : null}
-          <BigButton tone="sea" className="w-full" onClick={submitAdultGate}>
-            Buka Area Orang Tua
-          </BigButton>
-        </section>
+        ) : (
+          <section className="rounded-3xl border-2 border-ink bg-white p-5">
+            <p className="mb-3 text-lg font-bold">Masukkan PIN</p>
+            <div className="mb-3">
+              <PinDotsInput
+                value={pinInput}
+                onChange={setPinInput}
+                placeholder="PIN 4 angka"
+                ariaLabel="Masukkan PIN 4 angka"
+                disabled={cooldownLeftSec > 0}
+              />
+            </div>
+            {cooldownLeftSec > 0 ? (
+              <p className="mb-3 text-sm font-bold text-coral">
+                Terlalu banyak percobaan. Tunggu {cooldownLeftSec} detik.
+              </p>
+            ) : pinError ? (
+              <p className="mb-3 text-base font-bold text-coral">PIN salah</p>
+            ) : null}
+            <BigButton
+              tone="sea"
+              className="w-full"
+              onClick={submitPin}
+              disabled={cooldownLeftSec > 0}
+            >
+              Buka
+            </BigButton>
+            <button
+              type="button"
+              onClick={() => {
+                setRecoveringPin(true);
+                setAdultError(false);
+              }}
+              className="mt-3 w-full min-h-10 text-center text-sm font-bold text-deep/75 underline"
+            >
+              Lupa PIN?
+            </button>
+          </section>
+        )
+      ) : needsAdultGate ? (
+        <AdultGateCard
+          title="Verifikasi Orang Tua"
+          description="Area ini khusus orang tua/wali. Jawab hitungan singkat di bawah untuk masuk, lalu buat PIN 4 angka agar pengaturan terkunci."
+          question={adultChallenge.q}
+          answer={adultAnswer}
+          error={adultError}
+          submitLabel="Buka Area Orang Tua"
+          inputAriaLabel="Jawaban verifikasi orang tua"
+          onChangeAnswer={setAdultAnswer}
+          onSubmit={submitAdultGate}
+        />
       ) : (
         <>
           {configured && !parentEmail ? (

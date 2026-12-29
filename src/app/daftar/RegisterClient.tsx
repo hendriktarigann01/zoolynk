@@ -11,6 +11,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AccountModeInfo } from "@/components/ui/AccountModeInfo";
 import { BigButton } from "@/components/ui/BigButton";
 import { ZoolynkLogo } from "@/components/ui/ZoolynkLogo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -136,7 +137,7 @@ export function RegisterClient() {
 
       {pendingEmail ? (
         <section className="flex flex-col gap-4 rounded-3xl border-2 border-ink bg-white p-5 shadow-[0_6px_0_0_var(--color-ink)]">
-          <h2 className="text-xl font-black text-ink">Cek email konfirmasi</h2>
+          <h2 className="text-xl font-extrabold text-ink">Cek email konfirmasi</h2>
           <p className="text-sm leading-relaxed text-deep/85">
             Kami sudah mengirim tautan verifikasi ke{" "}
             <span className="font-bold text-ink">{pendingEmail}</span>. Klik tautan tersebut untuk
@@ -200,6 +201,8 @@ export function RegisterClient() {
           </Link>
         </form>
       )}
+
+      <AccountModeInfo />
     </main>
   );
 }

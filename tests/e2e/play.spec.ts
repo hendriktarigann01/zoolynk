@@ -33,7 +33,7 @@ test("tamu pilih umur, jelajah open map sampai cerita, mini-game pakan, kuis, da
   await expect(page.getByText("Umurmu?")).toBeVisible();
   await page.getByRole("button", { name: /5–6/ }).click();
   await expect(page.getByText("Terumbu Karang")).toBeVisible();
-  await expect(page.getByText("Hutan Tropis Indonesia")).toBeVisible();
+  await expect(page.getByText("Hutan Tropis")).toBeVisible();
   await expect(page.getByText("Sungai & Rawa")).toBeVisible();
   await page.getByRole("button", { name: /Terumbu Karang/ }).click();
 
@@ -98,7 +98,7 @@ test("tamu pilih umur, jelajah open map sampai cerita, mini-game pakan, kuis, da
   await page.goto("/");
   await page.getByRole("button", { name: "Main" }).click();
   await expect(page.getByText("Terumbu Karang")).toBeVisible();
-  await expect(page.getByText("Hutan Tropis Indonesia")).toBeVisible();
+  await expect(page.getByText("Hutan Tropis")).toBeVisible();
   await expect(page.getByText("Sungai & Rawa")).toBeVisible();
   await page.getByRole("button", { name: /Terumbu Karang/ }).click();
   await expect(page).toHaveURL(/\/play\?region=terumbu-karang/);

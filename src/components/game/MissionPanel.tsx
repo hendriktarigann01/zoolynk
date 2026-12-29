@@ -8,7 +8,7 @@
 
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { Square, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { isIdleHintDue } from "@/lib/game/adaptation";
 import { buildChoices } from "@/lib/game/mission-select";
@@ -30,6 +30,7 @@ export interface MissionViewProps {
   hintShown: boolean;
   onAnswer: (choice: string) => void;
   onListen?: () => void;
+  onWrongAttempt?: () => void;
   lastChoice?: string | null;
 }
 
@@ -41,9 +42,12 @@ interface MissionPanelProps {
   totalSteps?: number;
   attempt?: number;
   hintShown: boolean;
+  speaking?: boolean;
   onHint: () => void;
   onSpeakPrompt: (force?: boolean) => void;
+  onStopPrompt?: () => void;
   onListen?: () => void;
+  onWrongAttempt?: () => void;
   onAnswer: (choice: string) => void;
   lastChoice?: string | null;
 }
@@ -67,9 +71,12 @@ export function MissionPanel({
   totalSteps = 1,
   attempt = 0,
   hintShown,
+  speaking = false,
   onHint,
   onSpeakPrompt,
+  onStopPrompt,
   onListen,
+  onWrongAttempt,
   onAnswer,
   lastChoice,
 }: MissionPanelProps) {
@@ -130,16 +137,22 @@ export function MissionPanel({
           </p>
           <button
             type="button"
-            onClick={() => onSpeakPrompt(true)}
+            onClick={() => {
+              if (speaking && onStopPrompt) {
+                onStopPrompt();
+              } else {
+                onSpeakPrompt(true);
+              }
+            }}
             className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-xs font-bold"
           >
-            <Volume2 className="h-4 w-4" />
-            <span>Dengar</span>
+            {speaking ? <Square className="h-3.5 w-3.5 fill-current" /> : <Volume2 className="h-4 w-4" />}
+            <span>{speaking ? "Berhenti" : "Dengar"}</span>
           </button>
         </div>
         {lastChoice && lastChoice !== mission.answer ? (
           <div className="mb-3 rounded-2xl border-2 border-coral/60 bg-coral/15 px-3 py-2 text-xs font-bold leading-snug text-ink">
-            <span className="font-black text-coral">Belum tepat! </span>
+            <span className="font-extrabold text-coral">Belum tepat! </span>
             <span>{mission.hint}</span>
           </div>
         ) : hintShown ? (
@@ -155,6 +168,7 @@ export function MissionPanel({
           hintShown={hintShown}
           onAnswer={onAnswer}
           onListen={onListen ?? onSpeakPrompt}
+          onWrongAttempt={onWrongAttempt}
           lastChoice={lastChoice}
         />
       </div>

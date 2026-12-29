@@ -15,6 +15,7 @@ interface PinDotsInputProps {
   onChange: (digits: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 }
 
 export function PinDotsInput({
@@ -22,6 +23,7 @@ export function PinDotsInput({
   onChange,
   placeholder = "PIN 4 angka",
   ariaLabel = "PIN 4 angka",
+  disabled = false,
 }: PinDotsInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
@@ -64,6 +66,7 @@ export function PinDotsInput({
         autoComplete="new-password"
         aria-label={ariaLabel}
         placeholder={placeholder}
+        disabled={disabled}
         value={value}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

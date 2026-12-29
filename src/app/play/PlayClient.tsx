@@ -9,7 +9,19 @@
 "use client";
 
 import { useGLTF } from "@react-three/drei";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Eye, Music, RotateCcw, Sparkles, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  Music,
+  RotateCcw,
+  Sparkles,
+  Square,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
@@ -93,6 +105,8 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [celebrationBadges, setCelebrationBadges] = useState<BadgeStatus[]>([]);
   const [dailyGoalJustCompleted, setDailyGoalJustCompleted] = useState(false);
+  const [trackedAnimalId, setTrackedAnimalId] = useState<string | null>(null);
+  const [correctToast, setCorrectToast] = useState<string | null>(null);
 
   const playerPosRef = useRef(new THREE.Vector3(...world.playerStart));
   const playerYawRef = useRef(Math.PI);
@@ -125,6 +139,9 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const startedRef = useRef<number>(0);
   const regionRecordedRef = useRef<string | null>(null);
   const greetedRef = useRef(false);
+  const sessionPlayMsRef = useRef(0);
+  const nextBreakAtMsRef = useRef<number | null>(null);
+  const correctToastTimerRef = useRef<number | null>(null);
 
   const selectRegion = useGameStore((state) => state.selectRegion);
   const recordOutcome = useGameStore((state) => state.recordOutcome);
@@ -133,12 +150,18 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const audioSettings = useGameStore((state) => state.audio ?? DEFAULT_AUDIO_SETTINGS);
   const setAudioSettings = useGameStore((state) => state.setAudioSettings);
 
-  const { speak, stop: stopSpeech, enabled } = useSpeech(regionId);
+  const { speak, stop: stopSpeech, speaking, enabled } = useSpeech(regionId);
   const { playClip, stop: stopClip } = useAudio(enabled, speak);
-  const { playBubble, playSonar, playSuccess, playFanfare, playRetry, playAnimalCall } = useSfx(
-    enabled,
-    audioSettings.voiceVolume,
-  );
+  const {
+    playBubble,
+    playSonar,
+    playSuccess,
+    playFanfare,
+    playRetry,
+    playTeleport,
+    playPageFlip,
+    playAnimalCall,
+  } = useSfx(enabled, audioSettings.voiceVolume);
   useAmbientAudio(
     regionId,
     audioSettings.bgmMuted,
@@ -177,7 +200,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
       if (settled) return;
       settled = true;
       setLoadProgress(92);
-      setLoadStage("Menyiapkan cahaya & shader 3D...");
+      setLoadStage("Menyiapkan dunia & pencahayaan...");
       setAssetsReady(true);
     };
 
@@ -254,7 +277,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
     const z = -localX * sinY + localZ * cosY;
     const y = ky !== 0 ? Math.sign(ky) : vertBtnRef.current;
     inputRef.current = { x, y, z };
-    if (Math.hypot(localX, y, localZ) > 0.08) setHasMoved(true);
+    if (Math.hypot(localX, y, localZ) > 0.08) {
+      setHasMoved(true);
+      setTrackedAnimalId(null);
+    }
   }, []);
 
   const clearInputs = useCallback(() => {
@@ -315,16 +341,22 @@ export function PlayClient({ regionId }: { regionId: string }) {
     const interval = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       addPlayMs(5000);
+      if (breakDue || phase === "koleksi") return;
+      sessionPlayMsRef.current += 5000;
       const active = useGameStore.getState();
       if (!active.activeProfileId) return;
       const current = active.profiles.find((item) => item.id === active.activeProfileId);
       if (!current) return;
       const limit = current.session.reminderMinutes * 60_000;
-      const since = Date.now() - current.session.lastBreakAt;
-      if (since >= limit) setBreakDue(true);
+      if (nextBreakAtMsRef.current === null) {
+        nextBreakAtMsRef.current = limit;
+      }
+      if (sessionPlayMsRef.current >= nextBreakAtMsRef.current && phase === "explore") {
+        setBreakDue(true);
+      }
     }, 5000);
     return () => window.clearInterval(interval);
-  }, [hydrated, addPlayMs]);
+  }, [hydrated, addPlayMs, breakDue, phase]);
 
   useEffect(() => {
     if (!hydrated || phase !== "explore") return;
@@ -354,8 +386,9 @@ export function PlayClient({ regionId }: { regionId: string }) {
           ? Math.hypot(pos[0] - px, pos[2] - pz)
           : Math.hypot(pos[0] - px, pos[1] - py, pos[2] - pz);
         if (d > range) continue;
-        // Prefer riverbank animals & uncollected animals so underwater fish don't hide them
-        const score = d - (isRiverGround ? 3.5 : 0) - (collectedIds.has(item.id) ? 0 : 1.0);
+        // Prefer tracked animal from map, then riverbank & uncollected animals
+        const trackedBonus = trackedAnimalId === item.id ? 6.0 : 0;
+        const score = d - trackedBonus - (isRiverGround ? 3.5 : 0) - (collectedIds.has(item.id) ? 0 : 1.0);
         if (score < bestScore) {
           bestScore = score;
           nextNearby = item.id;
@@ -379,7 +412,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
       setNearbyAnimalId(nextNearby);
     }, 140);
     return () => window.clearInterval(timer);
-  }, [hydrated, phase, animals, profile?.collection, playSonar, playAnimalCall, world]);
+  }, [hydrated, phase, animals, profile?.collection, playSonar, playAnimalCall, world, trackedAnimalId]);
 
   const focusedAnimal = useMemo(
     () => animals.find((item) => item.id === focusedAnimalId),
@@ -389,6 +422,11 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const nearbyAnimal = useMemo(
     () => animals.find((item) => item.id === nearbyAnimalId),
     [animals, nearbyAnimalId],
+  );
+
+  const trackedAnimal = useMemo(
+    () => animals.find((item) => item.id === trackedAnimalId),
+    [animals, trackedAnimalId],
   );
 
   const activeMission = episodeMissions[missionIndex] ?? null;
@@ -404,6 +442,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
       focusPosRef.current.set(pos[0], pos[1], pos[2]);
       focusSizeRef.current = target.targetSize ?? 2.0;
       tapTargetRef.current = null;
+      setTrackedAnimalId(null);
       setMapOpen(false);
       setStoryIndex(0);
       setFocusedAnimalId(targetId);
@@ -420,14 +459,25 @@ export function PlayClient({ regionId }: { regionId: string }) {
     const beats = focusedAnimal?.story ?? [];
     const next = storyIndex + 1;
     if (next >= beats.length) return;
+    playPageFlip();
     setStoryIndex(next);
     speak(beats[next].text);
-  }, [focusedAnimal, storyIndex, speak]);
+  }, [focusedAnimal, storyIndex, speak, playPageFlip]);
+
+  const handlePrevStory = useCallback(() => {
+    const beats = focusedAnimal?.story ?? [];
+    const prev = storyIndex - 1;
+    if (prev < 0) return;
+    playPageFlip();
+    setStoryIndex(prev);
+    speak(beats[prev].text);
+  }, [focusedAnimal, storyIndex, speak, playPageFlip]);
 
   const handleTapFloor = useCallback(
     (x: number, z: number) => {
       if (phase !== "explore" || mapOpen) return;
       if (Date.now() - cameraDraggedAtRef.current < 160) return;
+      setTrackedAnimalId(null);
       tapTargetRef.current = { x, z };
       setHasMoved(true);
       playBubble();
@@ -544,14 +594,15 @@ export function PlayClient({ regionId }: { regionId: string }) {
   );
 
   const handleNavigateFromMap = useCallback(
-    (x: number, z: number, y?: number) => {
+    (x: number, z: number, y?: number, animalId?: string) => {
       stopAllAudio();
-      tapTargetRef.current = { x, z, y };
+      tapTargetRef.current = { x, z, y, animalId };
+      setTrackedAnimalId(animalId ?? null);
       setHasMoved(true);
       setMapOpen(false);
-      playBubble();
+      playTeleport();
     },
-    [stopAllAudio, playBubble],
+    [stopAllAudio, playTeleport],
   );
 
   const handleStartMission = useCallback(() => {
@@ -633,6 +684,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
       if (passed && !isFinal) {
         playSuccess();
         speak("Benar!");
+        const note = activeMission.hint ? `Benar! ${activeMission.hint}` : "Hebat! Jawaban tepat!";
+        setCorrectToast(note);
+        if (correctToastTimerRef.current) window.clearTimeout(correctToastTimerRef.current);
+        correctToastTimerRef.current = window.setTimeout(() => setCorrectToast(null), 1600);
         setMissionIndex((value) => value + 1);
         startedRef.current = Date.now();
         setAttempt(0);
@@ -695,8 +750,21 @@ export function PlayClient({ regionId }: { regionId: string }) {
     setLastChoice(null);
     setCelebrationBadges([]);
     setDailyGoalJustCompleted(false);
+    if (correctToastTimerRef.current) {
+      window.clearTimeout(correctToastTimerRef.current);
+      correctToastTimerRef.current = null;
+    }
+    setCorrectToast(null);
     prevNearbyRef.current = null;
   }, [stopAllAudio]);
+
+  useEffect(() => {
+    return () => {
+      if (correctToastTimerRef.current) {
+        window.clearTimeout(correctToastTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!hydrated) return <PageLoader label="Menyiapkan petualangan..." />;
 
@@ -712,6 +780,9 @@ export function PlayClient({ regionId }: { regionId: string }) {
 
   const collectedSet = new Set(Object.keys(profile.collection));
   const regionCollectedCount = animals.filter((animal) => collectedSet.has(animal.id)).length;
+  const todayGoal = getDailyGoal(profile.collection);
+  const hideFocusedAnimal =
+    phase === "misi" && activeMission?.type === "cari-kamuflase";
 
   return (
     <main className="relative h-full w-full overflow-hidden">
@@ -748,6 +819,8 @@ export function PlayClient({ regionId }: { regionId: string }) {
             playerPosRef={playerPosRef}
             playerYawRef={playerYawRef}
             solidsRef={solidsRef}
+            animalPositionsRef={animalPositionsRef}
+            onArrivedTarget={() => setTrackedAnimalId(null)}
             frozen={phase !== "explore" || mapOpen}
             visible={phase === "explore"}
           />
@@ -758,6 +831,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
               animal={animal}
               collected={collectedSet.has(animal.id)}
               isFocused={focusedAnimalId === animal.id}
+              hiddenForMission={hideFocusedAnimal && focusedAnimalId === animal.id}
               phase={phase}
               playerPosRef={playerPosRef}
               animalPositionsRef={animalPositionsRef}
@@ -784,7 +858,25 @@ export function PlayClient({ regionId }: { regionId: string }) {
           </span>
         </button>
 
-        {phase === "explore" ? (
+        {phase === "explore" && trackedAnimal ? (
+        <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-foam/40 bg-deep/85 px-3.5 py-1.5 text-xs font-bold text-foam shadow-md backdrop-blur-md">
+            <span>Menuju {trackedAnimal.name}...</span>
+            <button
+              type="button"
+              onClick={() => {
+                tapTargetRef.current = null;
+                setTrackedAnimalId(null);
+              }}
+              className="rounded-full bg-coral px-2.5 py-0.5 text-xs font-extrabold text-white"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {phase === "explore" ? (
           <WorldMap
             world={world}
             animals={animals}
@@ -833,7 +925,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 <button
                   type="button"
                   onClick={() => setAudioSettings({ voiceMuted: !audioSettings.voiceMuted })}
-                  className={`rounded-full border border-ink px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`rounded-full border border-ink px-2.5 py-0.5 text-xs font-bold ${
                     audioSettings.voiceMuted ? "bg-coral text-white" : "bg-white text-ink"
                   }`}
                 >
@@ -861,7 +953,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 <button
                   type="button"
                   onClick={() => setAudioSettings({ bgmMuted: !audioSettings.bgmMuted })}
-                  className={`rounded-full border border-ink px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`rounded-full border border-ink px-2.5 py-0.5 text-xs font-bold ${
                     audioSettings.bgmMuted ? "bg-coral text-white" : "bg-white text-ink"
                   }`}
                 >
@@ -884,6 +976,24 @@ export function PlayClient({ regionId }: { regionId: string }) {
           ) : null}
         </div>
       </header>
+
+      {phase === "explore" && trackedAnimal ? (
+        <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-foam/40 bg-deep/85 px-3.5 py-1.5 text-xs font-bold text-foam shadow-md backdrop-blur-md">
+            <span>Menuju {trackedAnimal.name}...</span>
+            <button
+              type="button"
+              onClick={() => {
+                tapTargetRef.current = null;
+                setTrackedAnimalId(null);
+              }}
+              className="rounded-full bg-coral px-2.5 py-0.5 text-xs font-extrabold text-white"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {phase === "explore" ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-end justify-between gap-2 px-4">
@@ -917,9 +1027,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 }}
                 onPointerUp={() => handleVerticalPress(0)}
                 onPointerCancel={() => handleVerticalPress(0)}
-                className="grid h-14 w-14 shrink-0 touch-none place-items-center rounded-full border-2 border-foam/45 bg-deep/70 text-foam shadow-[0_4px_12px_rgba(6,40,56,0.4)] backdrop-blur-md select-none active:translate-y-0.5"
+                className="flex h-14 w-14 shrink-0 touch-none flex-col items-center justify-center rounded-full border-2 border-foam/45 bg-deep/70 text-foam shadow-[0_4px_12px_rgba(6,40,56,0.4)] backdrop-blur-md select-none active:translate-y-0.5"
               >
-                <ChevronUp className="h-7 w-7" />
+                <ChevronUp className="h-5 w-5" />
+                <span className="text-xs font-bold leading-none">Naik</span>
               </button>
               <button
                 type="button"
@@ -930,9 +1041,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 }}
                 onPointerUp={() => handleVerticalPress(0)}
                 onPointerCancel={() => handleVerticalPress(0)}
-                className="grid h-14 w-14 shrink-0 touch-none place-items-center rounded-full border-2 border-foam/45 bg-deep/70 text-foam shadow-[0_4px_12px_rgba(6,40,56,0.4)] backdrop-blur-md select-none active:translate-y-0.5"
+                className="flex h-14 w-14 shrink-0 touch-none flex-col items-center justify-center rounded-full border-2 border-foam/45 bg-deep/70 text-foam shadow-[0_4px_12px_rgba(6,40,56,0.4)] backdrop-blur-md select-none active:translate-y-0.5"
               >
-                <ChevronDown className="h-7 w-7" />
+                <ChevronDown className="h-5 w-5" />
+                <span className="text-xs font-bold leading-none">Turun</span>
               </button>
             </div>
           ) : (
@@ -974,69 +1086,97 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 ) : null}
                 <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-lg font-black leading-tight md:text-xl">{focusedAnimal.name}</p>
+                    <p className="text-lg font-extrabold leading-tight md:text-xl">{focusedAnimal.name}</p>
                     {currentBeat ? (
                       <p className="text-xs font-extrabold text-coral">{currentBeat.title}</p>
                     ) : null}
                   </div>
                   <button
                     type="button"
-                    onClick={() => speak(beatSpeech)}
+                    onClick={() => (speaking ? stopAllAudio() : speak(beatSpeech, { force: true }))}
                     className="flex min-h-9 shrink-0 items-center gap-1 rounded-full border-2 border-ink bg-white px-2.5 text-xs font-bold"
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    <span>Dengar</span>
+                    {speaking ? (
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>{speaking ? "Berhenti" : "Dengar"}</span>
                   </button>
                 </div>
               </div>
 
-              <p className="mb-3 text-sm leading-snug text-deep/85">{beatSpeech}</p>
-              {hasMoreStory ? (
-                <BigButton
-                  tone="sea"
-                  className="flex min-h-12 w-full items-center justify-center gap-1.5 text-base"
-                  onClick={handleNextStory}
-                >
-                  <span>Lanjut</span>
-                  <ArrowRight className="h-4 w-4" />
-                </BigButton>
-              ) : (
-                <BigButton
-                  tone="coral"
-                  className="min-h-14 w-full text-lg"
-                  onClick={handleStartMission}
-                >
-                  Mulai Tantangan
-                </BigButton>
-              )}
+              <p className="mb-3 text-sm font-medium leading-snug text-deep/85">{beatSpeech}</p>
+              <div className="flex items-center gap-2">
+                {storyIndex > 0 ? (
+                  <BigButton
+                    tone="plain"
+                    className="flex min-h-12 shrink-0 items-center justify-center gap-1 px-4 text-sm"
+                    onClick={handlePrevStory}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Sebelumnya</span>
+                  </BigButton>
+                ) : null}
+                {hasMoreStory ? (
+                  <BigButton
+                    tone="sea"
+                    className="flex min-h-12 flex-1 items-center justify-center gap-1.5 text-base"
+                    onClick={handleNextStory}
+                  >
+                    <span>Lanjut</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </BigButton>
+                ) : (
+                  <BigButton
+                    tone="coral"
+                    className="min-h-14 flex-1 text-lg"
+                    onClick={handleStartMission}
+                  >
+                    Mulai Tantangan
+                  </BigButton>
+                )}
+              </div>
             </div>
           </div>
         );
       })() : null}
 
       {phase === "misi" && activeMission ? (
-        <MissionPanel
-          key={activeMission.id}
-          mission={activeMission}
-          regionId={regionId}
-          level={activeMissionLevel}
-          stepIndex={missionIndex}
-          totalSteps={episodeMissions.length}
-          attempt={attempt}
-          hintShown={hintShown}
-          onHint={handleHint}
-          onSpeakPrompt={handleSpeakPrompt}
-          onListen={handleListen}
-          onAnswer={handleAnswer}
-          lastChoice={lastChoice}
-        />
+        <>
+          {correctToast ? (
+            <div className="pointer-events-none absolute inset-x-0 top-20 z-30 flex justify-center px-4">
+              <div className="rounded-full border-2 border-ink bg-leaf px-4 py-1.5 text-xs font-extrabold text-white shadow-md">
+                {correctToast}
+              </div>
+            </div>
+          ) : null}
+          <MissionPanel
+            key={activeMission.id}
+            mission={activeMission}
+            regionId={regionId}
+            level={activeMissionLevel}
+            stepIndex={missionIndex}
+            totalSteps={episodeMissions.length}
+            attempt={attempt}
+            hintShown={hintShown}
+            speaking={speaking}
+            onHint={handleHint}
+            onSpeakPrompt={handleSpeakPrompt}
+            onStopPrompt={stopAllAudio}
+            onListen={handleListen}
+            onWrongAttempt={playRetry}
+            onAnswer={handleAnswer}
+            lastChoice={lastChoice}
+          />
+        </>
       ) : null}
 
       {phase === "koleksi" && focusedAnimal ? (
         <div className="absolute inset-0 z-30 grid place-items-center bg-ink/80 p-6">
           <ConfettiBurst />
           <div className="relative z-10 w-full max-w-sm rounded-[2rem] border-2 border-ink bg-foam p-6 shadow-[0_8px_0_0_var(--color-ink)]">
-            <p className="text-center text-2xl font-black">Kartu baru</p>
+            <p className="text-center text-2xl font-extrabold">Kartu baru</p>
             <p className="mt-1 text-center text-lg font-extrabold text-deep">{focusedAnimal.name}</p>
             {focusedAnimal.cardImageUrl ? (
               <img
@@ -1045,9 +1185,17 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 className="mt-3 aspect-[4/3] w-full rounded-2xl border-2 border-ink object-cover"
               />
             ) : null}
-            <p className="mt-3 text-center text-sm text-deep/80">
+            <p className="mt-3 text-center text-sm font-medium text-deep/80">
               {visibleFacts(focusedAnimal)[0]?.text}
             </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              <span className="rounded-full border border-ink/30 bg-white px-3 py-1 text-xs font-bold text-deep">
+                Koleksi {world.name}: {regionCollectedCount}/{animals.length}
+              </span>
+              <span className="rounded-full border border-ink/30 bg-white px-3 py-1 text-xs font-bold text-deep">
+                Target Hari Ini: {todayGoal.doneToday}/{todayGoal.target} satwa
+              </span>
+            </div>
             {celebrationBadges.length > 0 || dailyGoalJustCompleted ? (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                 {dailyGoalJustCompleted ? (
@@ -1085,6 +1233,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
           }}
           onContinue={() => {
             stopAllAudio();
+            nextBreakAtMsRef.current = sessionPlayMsRef.current + 5 * 60_000;
             markBreak();
             setBreakDue(false);
           }}

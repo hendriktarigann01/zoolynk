@@ -79,13 +79,13 @@ export function WorldTransition({
     >
       <div className="w-full max-w-xs rounded-[2rem] border-2 border-ink bg-foam/95 p-6 text-ink shadow-[0_8px_0_0_var(--color-ink)]">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <span className="rounded-full border border-ink bg-sun px-3 py-0.5 text-xs font-black text-ink">
+          <span className="rounded-full border border-ink bg-sun px-3 py-0.5 text-xs font-extrabold text-ink">
             {world.name}
           </span>
-          <span className="text-sm font-black tabular-nums text-sea">{pct}%</span>
+          <span className="text-sm font-extrabold tabular-nums text-sea">{pct}%</span>
         </div>
 
-        <p className="mb-5 text-lg font-black leading-tight text-ink">{world.transitionText}</p>
+        <p className="mb-5 text-lg font-extrabold leading-tight text-ink">{world.transitionText}</p>
 
         <div className="relative mb-3 pt-8">
           <div
