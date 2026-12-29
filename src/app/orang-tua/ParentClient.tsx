@@ -315,7 +315,7 @@ export function ParentClient() {
                   <span className="inline-flex items-center gap-1 rounded-full border border-ink bg-sun/40 px-2.5 py-1 text-ink">
                     <Award className="h-3.5 w-3.5 text-coral" />
                     <span>
-                      {insights.badgesEarned}/{insights.badgesTotal} stiker
+                      {insights.badgesEarned}/{insights.badgesTotal} lencana
                     </span>
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border border-ink bg-foam px-2.5 py-1 text-ink">

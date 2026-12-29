@@ -92,8 +92,8 @@ export function MissionPanel({
   const View = VIEWS[mission.type];
 
   return (
-    <div className="pointer-events-auto absolute inset-x-0 bottom-5 z-20 flex justify-center px-4 md:inset-x-auto md:right-6 md:bottom-6 md:px-0">
-      <div className="w-full max-w-sm rounded-[2rem] border-2 border-ink bg-foam/95 p-4 shadow-[0_8px_0_0_var(--color-ink)] backdrop-blur-md md:w-[350px]">
+    <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 md:inset-x-auto md:right-6 md:bottom-6 md:px-0">
+      <div className="zoolynk-scroll max-h-[76dvh] w-full max-w-sm overflow-y-auto rounded-[2rem] border-2 border-ink bg-foam/95 p-4 shadow-[0_8px_0_0_var(--color-ink)] backdrop-blur-md md:w-[360px]">
         {totalSteps > 1 ? (
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="rounded-full border border-ink bg-sun/40 px-2.5 py-0.5 text-xs font-extrabold text-ink">
@@ -117,7 +117,7 @@ export function MissionPanel({
         ) : null}
 
         <div className="mb-3 flex items-start justify-between gap-2">
-          <p className="flex-1 text-left text-xl font-extrabold leading-tight sm:text-2xl">
+          <p className="flex-1 text-left text-lg font-extrabold leading-tight sm:text-xl">
             {mission.prompt}
           </p>
           <button

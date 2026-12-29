@@ -1,12 +1,12 @@
 /**
- * Purpose: Pure deterministic achievement badges and daily mini-goal evaluation for kids.
- * Caller: PlayClient, HomeClient, KoleksiClient, ParentClient, tests.
+ * Purpose: Pure deterministic achievement badges, memory time targets, and daily mini-goal evaluation for kids.
+ * Caller: PlayClient, HomeClient, KoleksiClient, ParentClient, MemoryMatchModal, tests.
  * Dependencies: ./types
- * Main Exports: DAILY_GOAL_TARGET, localDateKey, getDailyGoal, BADGE_DEFINITIONS, evaluateBadges, detectNewlyEarnedBadges
+ * Main Exports: DAILY_GOAL_TARGET, memoryTimeTargetForAge, localDateKey, getDailyGoal, BADGE_DEFINITIONS, evaluateBadges, detectNewlyEarnedBadges
  * Side Effects: none.
  */
 
-import type { CollectionEntry } from "./types";
+import type { CollectionEntry, MemoryStats } from "./types";
 
 export const DAILY_GOAL_TARGET = 3;
 
@@ -17,7 +17,8 @@ export type BadgeIconKind =
   | "droplets"
   | "compass"
   | "award"
-  | "crown";
+  | "crown"
+  | "stopwatch";
 
 export interface BadgeDefinition {
   id: string;
@@ -27,7 +28,13 @@ export interface BadgeDefinition {
   tone: "sea" | "coral" | "sun" | "mint";
   regionId?: string;
   target: number;
-  kind: "total" | "region" | "three-worlds";
+  kind: "total" | "region" | "three-worlds" | "memory";
+}
+
+export function memoryTimeTargetForAge(age: number): number {
+  if (age <= 4) return 25;
+  if (age <= 6) return 35;
+  return 50;
 }
 
 export interface BadgeStatus extends BadgeDefinition {
@@ -153,6 +160,15 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     target: 20,
     kind: "region",
   },
+  {
+    id: "memory-master",
+    title: "Jago Memori",
+    description: "Menangkan Memori Kartu Satwa sebelum waktu habis",
+    icon: "stopwatch",
+    tone: "sun",
+    target: 1,
+    kind: "memory",
+  },
 ];
 
 export function localDateKey(date = new Date()): string {
@@ -180,7 +196,10 @@ export function getDailyGoal(
   };
 }
 
-export function evaluateBadges(collection: Record<string, CollectionEntry>): BadgeStatus[] {
+export function evaluateBadges(
+  collection: Record<string, CollectionEntry>,
+  memoryStats?: MemoryStats,
+): BadgeStatus[] {
   const entries = Object.values(collection);
   const totalCount = entries.length;
   const byRegion: Record<string, number> = {};
@@ -190,6 +209,7 @@ export function evaluateBadges(collection: Record<string, CollectionEntry>): Bad
   const worldPresence = ["terumbu-karang", "hutan-tropis-asia", "sungai-danau-rawa"].filter(
     (id) => (byRegion[id] ?? 0) > 0,
   ).length;
+  const memoryFastWins = memoryStats?.fastWin ? 1 : 0;
 
   return BADGE_DEFINITIONS.map((def) => {
     const rawProgress =
@@ -197,7 +217,9 @@ export function evaluateBadges(collection: Record<string, CollectionEntry>): Bad
         ? totalCount
         : def.kind === "three-worlds"
           ? worldPresence
-          : (byRegion[def.regionId ?? ""] ?? 0);
+          : def.kind === "memory"
+            ? memoryFastWins
+            : (byRegion[def.regionId ?? ""] ?? 0);
     const progress = Math.min(def.target, rawProgress);
     return {
       ...def,
@@ -210,11 +232,15 @@ export function evaluateBadges(collection: Record<string, CollectionEntry>): Bad
 export function detectNewlyEarnedBadges(
   prevCollection: Record<string, CollectionEntry>,
   nextCollection: Record<string, CollectionEntry>,
+  prevMemoryStats?: MemoryStats,
+  nextMemoryStats?: MemoryStats,
 ): BadgeStatus[] {
   const prevEarned = new Set(
-    evaluateBadges(prevCollection)
+    evaluateBadges(prevCollection, prevMemoryStats)
       .filter((b) => b.earned)
       .map((b) => b.id),
   );
-  return evaluateBadges(nextCollection).filter((b) => b.earned && !prevEarned.has(b.id));
+  return evaluateBadges(nextCollection, nextMemoryStats).filter(
+    (b) => b.earned && !prevEarned.has(b.id),
+  );
 }

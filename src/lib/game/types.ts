@@ -121,6 +121,12 @@ export interface Session {
   playMs: number;
 }
 
+export interface MemoryStats {
+  wins: number;
+  bestTimeSec?: number;
+  fastWin?: boolean;
+}
+
 export interface ProfileState {
   id: string;
   nickname: string;
@@ -134,6 +140,7 @@ export interface ProfileState {
     regions: Record<string, number>;
     missionTypes?: Record<string, number>;
   };
+  memoryStats?: MemoryStats;
   session: Session;
 }
 

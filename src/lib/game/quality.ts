@@ -1,13 +1,12 @@
 /**
- * Purpose: Adaptive 3D rendering quality tier for 2026 low-end mobile devices vs desktop GPUs.
- * Caller: Scene, WorldAtmosphere, AmbientLife, AnimalModel
- * Dependencies: none.
+ * Purpose: Permanent Opsi A sweet-spot 3D performance configuration for smooth FPS across low-end phones and desktop.
+ * Caller: Scene, WorldAtmosphere, WorldBackdrop, AmbientLife, AnimalModel
+ * Dependencies: none
  * Main Exports: QualityProfile, getQualityProfile
- * Side Effects: none (reads navigator/window capabilities).
+ * Side Effects: none (reads coarse pointer/hardware capabilities only for DPR/antialias cap).
  */
 
 export interface QualityProfile {
-  tier: "low" | "high";
   dpr: number | [number, number];
   antialias: boolean;
   terrainSegments: number;
@@ -21,47 +20,44 @@ export interface QualityProfile {
   grassCount: number;
 }
 
-const HIGH_PROFILE: QualityProfile = {
-  tier: "high",
-  dpr: [1, 1.5],
-  antialias: true,
-  terrainSegments: 48,
-  particleCount: 200,
-  podScale: 0.75,
-  maxColony: 3,
-  jellyfishCount: 8,
-  animFullDist: 28,
-  animCullDist: 52,
-  shadows: true,
-  grassCount: 1600,
-};
-
-const LOW_PROFILE: QualityProfile = {
-  tier: "low",
-  dpr: 1,
+const MOBILE_SWEET_SPOT: QualityProfile = {
+  dpr: [1, 1.2],
   antialias: false,
-  terrainSegments: 44,
-  particleCount: 110,
-  podScale: 0.5,
+  terrainSegments: 36,
+  particleCount: 70,
+  podScale: 0.45,
   maxColony: 2,
   jellyfishCount: 5,
+  animFullDist: 18,
+  animCullDist: 36,
+  shadows: false,
+  grassCount: 340,
+};
+
+const DESKTOP_SWEET_SPOT: QualityProfile = {
+  dpr: [1, 1.35],
+  antialias: true,
+  terrainSegments: 36,
+  particleCount: 90,
+  podScale: 0.55,
+  maxColony: 2,
+  jellyfishCount: 6,
   animFullDist: 22,
   animCullDist: 42,
   shadows: false,
-  grassCount: 650,
+  grassCount: 480,
 };
 
 export function getQualityProfile(): QualityProfile {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return HIGH_PROFILE;
+    return DESKTOP_SWEET_SPOT;
   }
   const cores = navigator.hardwareConcurrency ?? 8;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-  const smallViewport = Math.min(window.innerWidth, window.innerHeight) < 900;
 
-  if (cores <= 4 || mem <= 4 || (coarse && smallViewport)) {
-    return LOW_PROFILE;
+  if (coarse || cores <= 4 || mem <= 4) {
+    return MOBILE_SWEET_SPOT;
   }
-  return HIGH_PROFILE;
+  return DESKTOP_SWEET_SPOT;
 }

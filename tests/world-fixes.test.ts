@@ -22,10 +22,12 @@ describe("world-fixes & low-end optimizations", () => {
     expect(ocean.maxY).toBe(10.5);
   });
 
-  it("returns valid adaptive quality profile in node/ssr", () => {
+  it("returns permanent Opsi A sweet-spot quality profile with shadows disabled", () => {
     const q = getQualityProfile();
-    expect(q.terrainSegments).toBeLessThanOrEqual(48);
+    expect(q.terrainSegments).toBeLessThanOrEqual(40);
     expect(q.animCullDist).toBeGreaterThan(q.animFullDist);
+    expect(q.shadows).toBe(false);
+    expect(q.maxColony).toBeLessThanOrEqual(2);
   });
 
   it("restricts vocal calls to vocal species only and skips silent fish/insects", () => {

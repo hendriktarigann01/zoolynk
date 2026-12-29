@@ -14,21 +14,16 @@ import {
   Award,
   ChevronDown,
   ChevronUp,
-  Compass,
-  Crown,
-  Droplets,
   Gamepad2,
   HelpCircle,
   Ruler,
-  Sparkles,
-  Trees,
   Volume2,
-  Waves,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MemoryMatchModal } from "@/components/game/MemoryMatchModal";
+import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
 import {
   describeSizeComparison,
@@ -38,7 +33,7 @@ import {
   type SizeReference,
 } from "@/lib/content/animal-sizes";
 import { loadRegionAnimals, loadRegions, visibleFacts } from "@/lib/content/loader";
-import { evaluateBadges, type BadgeIconKind } from "@/lib/game/achievements";
+import { evaluateBadges } from "@/lib/game/achievements";
 import { VOCAL_ANIMAL_IDS } from "@/lib/game/animal-sfx";
 import { findHabitat } from "@/lib/game/worlds";
 import { currentProfile, DEFAULT_AUDIO_SETTINGS, useGameStore } from "@/lib/game/store";
@@ -47,28 +42,10 @@ import { useHydrated } from "@/lib/game/useHydrated";
 import { useSfx } from "@/lib/game/useSfx";
 import { useSpeech } from "@/lib/game/useSpeech";
 
-function BadgeIcon({ kind, className }: { kind: BadgeIconKind; className?: string }) {
-  switch (kind) {
-    case "sparkles":
-      return <Sparkles className={className} />;
-    case "waves":
-      return <Waves className={className} />;
-    case "trees":
-      return <Trees className={className} />;
-    case "droplets":
-      return <Droplets className={className} />;
-    case "compass":
-      return <Compass className={className} />;
-    case "crown":
-      return <Crown className={className} />;
-    default:
-      return <Award className={className} />;
-  }
-}
-
 export function KoleksiClient() {
   const hydrated = useHydrated();
   const profile = useGameStore(currentProfile);
+  const recordMemoryWin = useGameStore((state) => state.recordMemoryWin);
   const audioSettings = useGameStore((state) => state.audio ?? DEFAULT_AUDIO_SETTINGS);
   const { speak, stop } = useSpeech();
   const { playAnimalCall } = useSfx(true, audioSettings.voiceVolume);
@@ -81,7 +58,7 @@ export function KoleksiClient() {
   const regions = loadRegions();
   const collection = profile?.collection ?? {};
   const allAnimals = regions.flatMap((r) => loadRegionAnimals(r.id));
-  const badges = evaluateBadges(collection);
+  const badges = evaluateBadges(collection, profile?.memoryStats);
   const earnedCount = badges.filter((b) => b.earned).length;
   const ownedTotal = Object.keys(collection).length;
   const lockedTotal = Math.max(0, allAnimals.length - ownedTotal);
@@ -140,7 +117,7 @@ export function KoleksiClient() {
                   <span className="flex items-center gap-2 text-sm font-black text-ink">
                     <Award className="h-4 w-4 text-sea" />
                     <span>
-                      Stiker Pencapaian ({earnedCount}/{badges.length})
+                      Lencana Pencapaian ({earnedCount}/{badges.length})
                     </span>
                   </span>
                   {badgesOpen ? (
@@ -150,26 +127,19 @@ export function KoleksiClient() {
                   )}
                 </button>
                 {badgesOpen ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
                     {badges.map((badge) => (
                       <div
                         key={badge.id}
-                        className={`rounded-2xl border-2 p-2.5 ${
+                        className={`flex flex-col items-center rounded-2xl border-2 p-3 text-center ${
                           badge.earned
-                            ? "border-ink bg-foam"
-                            : "border-ink/20 bg-ink/5 opacity-65"
+                            ? "border-ink bg-foam shadow-[0_2px_0_0_var(--color-ink)]"
+                            : "border-ink/20 bg-ink/5 opacity-75"
                         }`}
                       >
-                        <div className="mb-1 flex items-center gap-1.5">
-                          <BadgeIcon
-                            kind={badge.icon}
-                            className={`h-4 w-4 shrink-0 ${
-                              badge.earned ? "text-coral" : "text-deep/50"
-                            }`}
-                          />
-                          <p className="truncate text-xs font-black text-ink">{badge.title}</p>
-                        </div>
-                        <p className="text-[11px] leading-tight text-deep/75">
+                        <AchievementBadge badgeId={badge.id} earned={badge.earned} size="md" />
+                        <p className="mt-2 text-xs font-black leading-tight text-ink">{badge.title}</p>
+                        <p className="mt-1 text-[11px] leading-tight text-deep/75">
                           {badge.progress}/{badge.target} · {badge.description}
                         </p>
                       </div>
@@ -462,7 +432,10 @@ export function KoleksiClient() {
           animals={allAnimals}
           unlockedIds={new Set(Object.keys(collection))}
           age={profile.age}
+          bestTimeSec={profile.memoryStats?.bestTimeSec}
+          badgeAlreadyEarned={Boolean(profile.memoryStats?.fastWin)}
           onSpeakUi={(text) => speak(text)}
+          onRecordWin={recordMemoryWin}
           onClose={() => {
             stop();
             setMemoryOpen(false);

@@ -98,7 +98,7 @@ export function buildParentInsights(
   const strongestSkill = sortedSkills[0];
   const growthSkill = sortedSkills[sortedSkills.length - 1];
 
-  const badges = evaluateBadges(collection);
+  const badges = evaluateBadges(collection, profile.memoryStats);
   const badgesEarned = badges.filter((b) => b.earned).length;
   const dailyGoal = getDailyGoal(collection);
 

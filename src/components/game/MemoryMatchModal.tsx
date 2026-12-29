@@ -1,16 +1,19 @@
 /**
- * Purpose: Age-adaptive flip-and-match memory mini-game using collected 2D wildlife cards (zero extra voice lines).
+ * Purpose: Age-adaptive timed flip-and-match memory mini-game with Jago Memori speed-badge reward.
  * Caller: KoleksiClient
- * Dependencies: lucide-react, ../ui/BigButton, ../../lib/game/types, ../../lib/game/useSfx, react
+ * Dependencies: lucide-react, ../ui/BigButton, ../ui/AchievementBadge, ../ui/ConfettiBurst, ../../lib/game/*, react
  * Main Exports: MemoryMatchModal
- * Side Effects: plays UI feedback sounds via useSfx and onSpeakUi.
+ * Side Effects: plays UI feedback sounds via useSfx and onSpeakUi; records win/time via onRecordWin.
  */
 
 "use client";
 
-import { Check, HelpCircle, RotateCcw, Sparkles, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, HelpCircle, RotateCcw, Sparkles, Timer, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
+import { ConfettiBurst } from "@/components/ui/ConfettiBurst";
+import { memoryTimeTargetForAge } from "@/lib/game/achievements";
 import type { Animal } from "@/lib/game/types";
 import { useSfx } from "@/lib/game/useSfx";
 
@@ -18,7 +21,10 @@ interface MemoryMatchModalProps {
   animals: Animal[];
   unlockedIds: Set<string>;
   age: number;
+  bestTimeSec?: number;
+  badgeAlreadyEarned?: boolean;
   onSpeakUi: (text: string) => void;
+  onRecordWin?: (elapsedSec: number, fastWin: boolean) => void;
   onClose: () => void;
 }
 
@@ -74,22 +80,37 @@ export function MemoryMatchModal({
   animals,
   unlockedIds,
   age,
+  bestTimeSec,
+  badgeAlreadyEarned = false,
   onSpeakUi,
+  onRecordWin,
   onClose,
 }: MemoryMatchModalProps) {
-  const { playBubble, playSuccess, playRetry } = useSfx(true);
+  const { playBubble, playSuccess, playFanfare, playRetry } = useSfx(true);
   const [roundSeed, setRoundSeed] = useState(1);
   const [flipped, setFlipped] = useState<string[]>([]);
   const [matched, setMatched] = useState<Set<string>>(() => new Set());
   const [moves, setMoves] = useState(0);
   const [lockedInput, setLockedInput] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [finishedSec, setFinishedSec] = useState<number | null>(null);
+  const [earnedBadgeNow, setEarnedBadgeNow] = useState(false);
 
   const pairCount = pairCountForAge(age);
+  const targetSec = memoryTimeTargetForAge(age);
   const deck = useMemo(
     () => buildDeck(animals, unlockedIds, pairCount, roundSeed),
     [animals, unlockedIds, pairCount, roundSeed],
   );
   const isComplete = deck.length > 0 && matched.size === deck.length / 2;
+
+  useEffect(() => {
+    if (isComplete) return;
+    const timer = window.setInterval(() => {
+      setElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isComplete, roundSeed]);
 
   function handleReset() {
     setRoundSeed((s) => s + 1);
@@ -97,6 +118,9 @@ export function MemoryMatchModal({
     setMatched(new Set());
     setMoves(0);
     setLockedInput(false);
+    setElapsedSec(0);
+    setFinishedSec(null);
+    setEarnedBadgeNow(false);
   }
 
   function handleCardTap(card: MemoryCard) {
@@ -114,10 +138,17 @@ export function MemoryMatchModal({
       nextMatched.add(card.animalId);
       setMatched(nextMatched);
       setFlipped([]);
-      playSuccess();
+
       if (nextMatched.size === pairCount) {
-        onSpeakUi("Hebat, kartu baru terbuka!");
+        const finalSec = Math.max(1, elapsedSec);
+        const fastWin = finalSec <= targetSec;
+        setFinishedSec(finalSec);
+        setEarnedBadgeNow(fastWin && !badgeAlreadyEarned);
+        playFanfare();
+        onSpeakUi("Benar!");
+        onRecordWin?.(finalSec, fastWin);
       } else {
+        playSuccess();
         onSpeakUi("Benar!");
       }
       return;
@@ -131,7 +162,9 @@ export function MemoryMatchModal({
     }, 650);
   }
 
-  const colsClass = pairCount <= 4 ? "grid-cols-4" : "grid-cols-4";
+  const colsClass = pairCount <= 3 ? "grid-cols-3" : "grid-cols-4";
+  const shownSec = finishedSec ?? elapsedSec;
+  const underTarget = shownSec <= targetSec;
 
   return (
     <div
@@ -141,25 +174,39 @@ export function MemoryMatchModal({
       className="fixed inset-0 z-50 grid place-items-center bg-ink/75 p-4"
       onClick={onClose}
     >
+      {isComplete ? <ConfettiBurst /> : null}
       <div
-        className="w-full max-w-md rounded-[2rem] border-2 border-ink bg-foam p-5 shadow-[0_8px_0_0_var(--color-ink)]"
+        className="relative z-10 w-full max-w-md rounded-[2rem] border-2 border-ink bg-foam p-5 shadow-[0_8px_0_0_var(--color-ink)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-black text-ink">Memori Kartu Satwa</h2>
             <p className="text-xs font-bold text-deep/75">
-              Cocokkan {pairCount} pasang kartu · Langkah: {moves}
+              {pairCount} pasang · Langkah: {moves}
+              {bestTimeSec !== undefined ? ` · Rekor: ${bestTimeSec} dtk` : ""}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup memori"
-            className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-white text-ink"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-ink px-2.5 py-1 text-xs font-black tabular-nums ${
+                underTarget ? "bg-sun/50 text-ink" : "bg-white text-deep/75"
+              }`}
+            >
+              <Timer className="h-3.5 w-3.5" />
+              <span>
+                {shownSec}s / {targetSec}s
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup memori"
+              className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-white text-ink"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className={`grid ${colsClass} gap-2.5`}>
@@ -204,21 +251,38 @@ export function MemoryMatchModal({
         </div>
 
         {isComplete ? (
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-sun/35 px-4 py-3">
-            <span className="inline-flex items-center gap-1.5 text-sm font-black text-ink">
-              <Sparkles className="h-5 w-5 text-coral" />
-              Hebat! Selesai dalam {moves} langkah!
-            </span>
-            <BigButton tone="sea" className="min-h-10 px-4 text-sm" onClick={handleReset}>
-              Main lagi
-            </BigButton>
+          <div className="mt-4 flex flex-col gap-2.5 rounded-2xl border-2 border-ink bg-sun/35 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-black text-ink">
+                <Sparkles className="h-5 w-5 shrink-0 text-coral" />
+                <span>
+                  Hebat! Selesai {shownSec} detik ({moves} langkah)
+                </span>
+              </span>
+              <BigButton tone="sea" className="min-h-10 shrink-0 px-4 text-sm" onClick={handleReset}>
+                Main lagi
+              </BigButton>
+            </div>
+            {earnedBadgeNow || (finishedSec !== null && finishedSec <= targetSec) ? (
+              <div className="flex items-center gap-2 rounded-xl border border-ink bg-white px-3 py-1.5 text-xs font-extrabold text-ink">
+                <AchievementBadge badgeId="memory-master" earned size="sm" />
+                <span>
+                  {earnedBadgeNow
+                    ? "Lencana Jago Memori terbuka!"
+                    : `Target ${targetSec} detik tercapai!`}
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : (
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold text-deep/70">
+              Selesaikan ≤ {targetSec} detik untuk Lencana Jago Memori
+            </p>
             <button
               type="button"
               onClick={handleReset}
-              className="flex min-h-10 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-4 text-xs font-extrabold text-ink"
+              className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-4 text-xs font-extrabold text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Acak Ulang

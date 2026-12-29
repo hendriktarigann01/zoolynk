@@ -118,14 +118,8 @@ export function AnimalModel({
   const effectiveColony = Math.min(colonyCount, quality.maxColony);
 
   const primary = useMemo(() => {
-    const grp = buildNormalizedCreature(gltf.scene, modelUrl, targetSize, 0, alignBottom);
-    if (quality.shadows) {
-      grp.traverse((n) => {
-        if (n instanceof THREE.Mesh) n.castShadow = true;
-      });
-    }
-    return grp;
-  }, [gltf.scene, modelUrl, targetSize, alignBottom, quality.shadows]);
+    return buildNormalizedCreature(gltf.scene, modelUrl, targetSize, 0, alignBottom);
+  }, [gltf.scene, modelUrl, targetSize, alignBottom]);
 
   const companions = useMemo(() => {
     const count = Math.max(0, Math.min(2, effectiveColony - 1));
@@ -144,14 +138,9 @@ export function AnimalModel({
         (idx + 1) * 1.3,
         alignBottom,
       );
-      if (quality.shadows) {
-        model.traverse((n) => {
-          if (n instanceof THREE.Mesh) n.castShadow = true;
-        });
-      }
       return { offset, model };
     });
-  }, [gltf.scene, modelUrl, targetSize, effectiveColony, alignBottom, quality.shadows]);
+  }, [gltf.scene, modelUrl, targetSize, effectiveColony, alignBottom]);
 
   const clipNames = useMemo(() => gltf.animations.map((a) => a.name), [gltf.animations]);
   const clipName = pickClip(clipNames, phase, observeStep, movement);

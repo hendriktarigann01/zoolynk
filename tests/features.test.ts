@@ -19,6 +19,7 @@ import {
   evaluateBadges,
   getDailyGoal,
   localDateKey,
+  memoryTimeTargetForAge,
 } from "../src/lib/game/achievements";
 import { buildParentInsights } from "../src/lib/game/parent-insights";
 import { createProfile } from "../src/lib/game/profiles";
@@ -86,6 +87,15 @@ describe("achievements & daily goal", () => {
     const newly = detectNewlyEarnedBadges(prev, next);
     expect(newly.map((b) => b.id)).toContain("three-worlds");
     expect(evaluateBadges(next).find((b) => b.id === "first-step")?.earned).toBe(true);
+  });
+
+  it("evaluates age-adaptive memory match time target and unlocks memory-master badge", () => {
+    expect(memoryTimeTargetForAge(4)).toBe(25);
+    expect(memoryTimeTargetForAge(6)).toBe(35);
+    expect(memoryTimeTargetForAge(8)).toBe(50);
+
+    expect(evaluateBadges({}, { wins: 1, bestTimeSec: 40, fastWin: false }).find((b) => b.id === "memory-master")?.earned).toBe(false);
+    expect(evaluateBadges({}, { wins: 2, bestTimeSec: 19, fastWin: true }).find((b) => b.id === "memory-master")?.earned).toBe(true);
   });
 });
 

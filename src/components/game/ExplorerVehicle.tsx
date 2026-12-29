@@ -10,7 +10,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, memo, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { buildNormalizedCreature } from "@/lib/game/model-tuning";
 import {
@@ -68,7 +68,7 @@ function VehicleFallback() {
   );
 }
 
-export function ExplorerVehicle({
+export const ExplorerVehicle = memo(function ExplorerVehicle({
   world,
   inputRef,
   tapTargetRef,
@@ -82,6 +82,7 @@ export function ExplorerVehicle({
   const trailRef = useRef<THREE.Group>(null);
   const stuckRef = useRef(0);
   const pitchRef = useRef(0);
+  const obstaclesBufRef = useRef<Obstacle[]>([]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -90,7 +91,14 @@ export function ExplorerVehicle({
     let vy = 0;
     let vz = 0;
 
-    const obstacles = world.staticObstacles.concat(Object.values(solidsRef.current));
+    const obstacles = obstaclesBufRef.current;
+    obstacles.length = 0;
+    for (let i = 0; i < world.staticObstacles.length; i += 1) {
+      obstacles.push(world.staticObstacles[i]);
+    }
+    for (const id in solidsRef.current) {
+      obstacles.push(solidsRef.current[id]);
+    }
 
     if (!frozen) {
       const manual = inputRef.current;
@@ -240,4 +248,4 @@ export function ExplorerVehicle({
       </group>
     </group>
   );
-}
+});

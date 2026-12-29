@@ -1,39 +1,27 @@
 /**
- * Purpose: Biome-agnostic circular minimap button and full-map modal showing player, zone labels, and animal status.
+ * Purpose: Biome-agnostic circular minimap button and full-map modal polling ref positions locally without triggering parent PlayClient re-renders.
  * Caller: PlayClient
- * Dependencies: lucide-react, react, ../../lib/game/world-math, ../../lib/game/worlds/types
- * Main Exports: WorldMap, MapAnimalPoint, MapPlayerPoint
- * Side Effects: none.
+ * Dependencies: lucide-react, react, ../../lib/game/types, ../../lib/game/world-math, ../../lib/game/worlds/types
+ * Main Exports: WorldMap
+ * Side Effects: polls live ref positions at 300ms (minimap) or 150ms (full map open).
  */
 
 "use client";
 
 import { X } from "lucide-react";
-import type { MouseEvent } from "react";
-import { clampToRadius } from "@/lib/game/world-math";
+import { memo, useEffect, useMemo, useState, type MouseEvent, type MutableRefObject } from "react";
+import type * as THREE from "three";
+import type { Animal, CollectionEntry } from "@/lib/game/types";
+import { animalOrbitPosition, clampToRadius } from "@/lib/game/world-math";
 import type { WorldConfig } from "@/lib/game/worlds/types";
-
-export interface MapAnimalPoint {
-  id: string;
-  name: string;
-  zoneName: string;
-  x: number;
-  y: number;
-  z: number;
-  collected: boolean;
-}
-
-export interface MapPlayerPoint {
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-}
 
 interface WorldMapProps {
   world: WorldConfig;
-  player: MapPlayerPoint;
-  animals: MapAnimalPoint[];
+  animals: Animal[];
+  collection: Record<string, CollectionEntry>;
+  playerPosRef: MutableRefObject<THREE.Vector3>;
+  playerYawRef: MutableRefObject<number>;
+  animalPositionsRef: MutableRefObject<Record<string, [number, number, number]>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNavigateTo: (x: number, z: number, y?: number) => void;
@@ -46,14 +34,59 @@ function project(wx: number, wz: number, cx: number, cy: number, radiusPx: numbe
   };
 }
 
-export function WorldMap({ world, player, animals, open, onOpenChange, onNavigateTo }: WorldMapProps) {
-  const collectedCount = animals.filter((a) => a.collected).length;
-  const uncollectedCount = animals.length - collectedCount;
+export const WorldMap = memo(function WorldMap({
+  world,
+  animals,
+  collection,
+  playerPosRef,
+  playerYawRef,
+  animalPositionsRef,
+  open,
+  onOpenChange,
+  onNavigateTo,
+}: WorldMapProps) {
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setTick((t) => (t + 1) % 100000);
+    }, open ? 150 : 300);
+    return () => window.clearInterval(interval);
+  }, [open]);
+
+  const player = {
+    x: playerPosRef.current.x,
+    y: playerPosRef.current.y,
+    z: playerPosRef.current.z,
+    yaw: playerYawRef.current,
+  };
+
+  const mapAnimals = animals.map((item) => {
+    const pos =
+      animalPositionsRef.current[item.id] ??
+      animalOrbitPosition(world.habitats[item.id], 0, world.worldRadius);
+    return {
+      id: item.id,
+      name: item.name,
+      x: pos[0],
+      y: pos[1],
+      z: pos[2],
+      collected: Boolean(collection[item.id]),
+    };
+  });
+
+  const collectedCount = mapAnimals.filter((a) => a.collected).length;
+  const uncollectedCount = mapAnimals.length - collectedCount;
   const arrowDeg = 180 - (player.yaw * 180) / Math.PI;
   const miniPlayer = project(player.x, player.z, 50, 50, 42, world.worldRadius);
   const fullPlayer = project(player.x, player.z, 160, 160, 136, world.worldRadius);
 
-  const sortedAnimals = [...animals].sort((a, b) => Number(a.collected) - Number(b.collected));
+  const sortedAnimals = useMemo(
+    () => [...mapAnimals].sort((a, b) => Number(a.collected) - Number(b.collected)),
+    // Re-sort only when collection ownership changes or modal opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collection, animals, open],
+  );
 
   function handleFullMapClick(event: MouseEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -96,7 +129,7 @@ export function WorldMap({ world, player, animals, open, onOpenChange, onNavigat
             strokeWidth="1.5"
             strokeDasharray="3 4"
           />
-          {animals.map((a) => {
+          {mapAnimals.map((a) => {
             const pt = project(a.x, a.z, 50, 50, 42, world.worldRadius);
             return a.collected ? (
               <circle key={a.id} cx={pt.mx} cy={pt.my} r="3.6" fill="#3f9d63" />
@@ -186,7 +219,7 @@ export function WorldMap({ world, player, animals, open, onOpenChange, onNavigat
                 );
               })}
 
-              {animals.map((a) => {
+              {mapAnimals.map((a) => {
                 const pt = project(a.x, a.z, 160, 160, 136, world.worldRadius);
                 return (
                   <g
@@ -194,7 +227,8 @@ export function WorldMap({ world, player, animals, open, onOpenChange, onNavigat
                     transform={`translate(${pt.mx} ${pt.my})`}
                     onClick={(event) => {
                       event.stopPropagation();
-                      onNavigateTo(a.x, a.z, a.y);
+                      const live = animalPositionsRef.current[a.id];
+                      onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y);
                     }}
                     className="cursor-pointer"
                   >
@@ -251,7 +285,10 @@ export function WorldMap({ world, player, animals, open, onOpenChange, onNavigat
                 <button
                   key={a.id}
                   type="button"
-                  onClick={() => onNavigateTo(a.x, a.z, a.y)}
+                  onClick={() => {
+                    const live = animalPositionsRef.current[a.id];
+                    onNavigateTo(live?.[0] ?? a.x, live?.[2] ?? a.z, live?.[1] ?? a.y);
+                  }}
                   className="flex min-h-10 items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-white px-2.5 py-1.5 text-left text-xs font-bold text-ink"
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -273,4 +310,4 @@ export function WorldMap({ world, player, animals, open, onOpenChange, onNavigat
       ) : null}
     </>
   );
-}
+});

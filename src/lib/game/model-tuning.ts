@@ -241,21 +241,33 @@ export function getModelTuning(modelUrl: string): ModelTuning {
   return MODEL_TUNING[modelUrl] ?? DEFAULT_TUNING;
 }
 
+function patchStandardMaterial(
+  material: THREE.MeshStandardMaterial,
+  tuning: ModelTuning,
+): void {
+  if (material.userData.zoolynkTuned) return;
+  material.userData.zoolynkTuned = true;
+  material.roughness = Math.min(material.roughness, 0.72);
+  if (material.transparent && material.map && !tuning.allowBlend) {
+    material.transparent = false;
+    material.alphaTest = 0.35;
+    material.depthWrite = true;
+    material.needsUpdate = true;
+  }
+}
+
 function attachSwimShader(
   material: THREE.MeshStandardMaterial,
   geometry: THREE.BufferGeometry,
   tuning: ModelTuning,
   phaseOffset: number,
 ): THREE.MeshStandardMaterial {
-  const mat = material.clone();
-  mat.roughness = Math.min(mat.roughness, 0.72);
-  if (mat.transparent && mat.map && !tuning.allowBlend) {
-    mat.transparent = false;
-    mat.alphaTest = 0.35;
-    mat.depthWrite = true;
-    mat.needsUpdate = true;
+  if (tuning.swimMode === "none") {
+    patchStandardMaterial(material, tuning);
+    return material;
   }
-  if (tuning.swimMode === "none") return mat;
+  const mat = material.clone();
+  patchStandardMaterial(mat, tuning);
 
   geometry.computeBoundingBox();
   const bb = geometry.boundingBox;
@@ -446,6 +458,10 @@ export function buildNormalizedCreature(
 
   cloned.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
+    // Skinned bind poses can sit far from animated mesh positions, causing false Three.js frustum culling
+    if (node instanceof THREE.SkinnedMesh) {
+      node.frustumCulled = false;
+    }
     const useSwimShader = !(node instanceof THREE.SkinnedMesh) && tuning.swimMode !== "none";
     const activeTuning = useSwimShader ? tuning : { ...tuning, swimMode: "none" as const };
     if (Array.isArray(node.material)) {

@@ -9,7 +9,7 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { Suspense, useRef, type MutableRefObject } from "react";
+import { memo, Suspense, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { getModelTuning } from "@/lib/game/model-tuning";
 import type { Animal } from "@/lib/game/types";
@@ -64,7 +64,7 @@ function getContactShadowTexture(): THREE.CanvasTexture | null {
   return sharedContactShadowTex;
 }
 
-export function WorldAnimal({
+export const WorldAnimal = memo(function WorldAnimal({
   world,
   animal,
   collected,
@@ -125,23 +125,7 @@ export function WorldAnimal({
       ? Math.hypot(cur[0] - p.x, cur[2] - p.z)
       : Math.hypot(cur[0] - p.x, cur[1] - p.y, cur[2] - p.z);
     const paused = isFocused || distToPlayer <= detectRange;
-
-    const allObstacles = obstaclesBufRef.current;
-    allObstacles.length = 0;
-    for (let i = 0; i < world.staticObstacles.length; i += 1) {
-      allObstacles.push(world.staticObstacles[i]);
-    }
-    for (const id in solidsRef.current) {
-      if (id !== animal.id) allObstacles.push(solidsRef.current[id]);
-    }
-    if (!isFocused) {
-      const po = playerObstacleRef.current;
-      po.x = p.x;
-      po.z = p.z;
-      po.yMin = p.y - 0.7;
-      po.yMax = p.y + 0.7;
-      allObstacles.push(po);
-    }
+    const nearPlayer = distToPlayer <= 44;
 
     let desiredYaw = yawRef.current;
     let rollTarget = 0;
@@ -180,17 +164,36 @@ export function WorldAnimal({
         steerZ = (steerZ / steerDist) * cruiseSpeed;
       }
 
-      const avoided = computeObstacleAvoidance(
-        cur[0],
-        cur[2],
-        cur[1],
-        bodyRadius * 0.6,
-        bodyRadius + 2.6,
-        cruiseSpeed,
-        allObstacles,
-      );
-      let avoidX = avoided.ax;
-      let avoidZ = avoided.az;
+      let avoidX = 0;
+      let avoidZ = 0;
+      const allObstacles = obstaclesBufRef.current;
+      if (nearPlayer) {
+        allObstacles.length = 0;
+        for (let i = 0; i < world.staticObstacles.length; i += 1) {
+          allObstacles.push(world.staticObstacles[i]);
+        }
+        for (const id in solidsRef.current) {
+          if (id !== animal.id) allObstacles.push(solidsRef.current[id]);
+        }
+        const po = playerObstacleRef.current;
+        po.x = p.x;
+        po.z = p.z;
+        po.yMin = p.y - 0.7;
+        po.yMax = p.y + 0.7;
+        allObstacles.push(po);
+
+        const avoided = computeObstacleAvoidance(
+          cur[0],
+          cur[2],
+          cur[1],
+          bodyRadius * 0.6,
+          bodyRadius + 2.6,
+          cruiseSpeed,
+          allObstacles,
+        );
+        avoidX = avoided.ax;
+        avoidZ = avoided.az;
+      }
 
       const rCur = Math.hypot(cur[0], cur[2]);
       if (rCur > world.softEdgeRadius - 4) {
@@ -223,14 +226,16 @@ export function WorldAnimal({
           : movement === "surface"
             ? (world.waterSurfaceY ?? 1.65) + surfaceOffset
             : Math.max(swimBounds.minY, Math.min(swimBounds.maxY, cur[1] + velRef.current[1] * dt));
-      const resolved = resolveCircleCollisions(
-        wantedX,
-        wantedZ,
-        preY,
-        bodyRadius,
-        bodyRadius * 0.6,
-        allObstacles,
-      );
+      const resolved = nearPlayer
+        ? resolveCircleCollisions(
+            wantedX,
+            wantedZ,
+            preY,
+            bodyRadius,
+            bodyRadius * 0.6,
+            allObstacles,
+          )
+        : { x: wantedX, z: wantedZ };
       const clamped = clampToRadius(resolved.x, resolved.z, world.worldRadius);
       if (world.terrainMode === "river") {
         const { centerX, halfWidth } = riverChannelInfo(clamped.z);
@@ -254,7 +259,9 @@ export function WorldAnimal({
         movement === "ground"
           ? sampleTerrainHeight(clamped.x, clamped.z, world) + groundOffset + hopOffset
           : preY;
-      posRef.current = [clamped.x, nextY, clamped.z];
+      cur[0] = clamped.x;
+      cur[1] = nextY;
+      cur[2] = clamped.z;
 
       desiredYaw = headingFromDelta(velRef.current[0], velRef.current[2], yawRef.current);
       if (movement !== "ground") {
@@ -266,22 +273,37 @@ export function WorldAnimal({
       }
     }
 
-    const next = posRef.current;
-    animalPositionsRef.current[animal.id] = next;
-    solidsRef.current[animal.id] = {
-      x: next[0],
-      z: next[2],
-      r: bodyRadius,
-      yMin: next[1] - bodyRadius * 0.6,
-      yMax: next[1] + bodyRadius * 0.6,
-    };
+    const posSlot = animalPositionsRef.current[animal.id];
+    if (posSlot) {
+      posSlot[0] = cur[0];
+      posSlot[1] = cur[1];
+      posSlot[2] = cur[2];
+    } else {
+      animalPositionsRef.current[animal.id] = [cur[0], cur[1], cur[2]];
+    }
+
+    const solid = solidsRef.current[animal.id];
+    if (solid) {
+      solid.x = cur[0];
+      solid.z = cur[2];
+      solid.yMin = cur[1] - bodyRadius * 0.6;
+      solid.yMax = cur[1] + bodyRadius * 0.6;
+    } else {
+      solidsRef.current[animal.id] = {
+        x: cur[0],
+        z: cur[2],
+        r: bodyRadius,
+        yMin: cur[1] - bodyRadius * 0.6,
+        yMax: cur[1] + bodyRadius * 0.6,
+      };
+    }
 
     yawRef.current = lerpAngle(yawRef.current, desiredYaw, Math.min(1, dt * 4.5));
     rollRef.current += (rollTarget - rollRef.current) * Math.min(1, dt * 5);
     pitchRef.current += (pitchTarget - pitchRef.current) * Math.min(1, dt * 5);
 
     if (groupRef.current) {
-      groupRef.current.position.set(next[0], next[1], next[2]);
+      groupRef.current.position.set(cur[0], cur[1], cur[2]);
       groupRef.current.rotation.y = yawRef.current;
     }
     if (bodyRef.current) {
@@ -370,7 +392,7 @@ export function WorldAnimal({
       </group>
     </group>
   );
-}
+});
 
 function angStepSlow(step: number): number {
   return step * 0.25;

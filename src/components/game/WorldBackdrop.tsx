@@ -9,9 +9,8 @@
 "use client";
 
 import { useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, memo, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
-import { getQualityProfile } from "@/lib/game/quality";
 import { sampleTerrainHeight } from "@/lib/game/world-math";
 import type { PropSpec, WorldConfig } from "@/lib/game/worlds/types";
 import { AmbientLife } from "./AmbientLife";
@@ -19,6 +18,7 @@ import { WorldAtmosphere } from "./WorldAtmosphere";
 
 interface WorldBackdropProps {
   world: WorldConfig;
+  playerPosRef?: MutableRefObject<THREE.Vector3>;
   onTapFloor?: (x: number, z: number) => void;
 }
 
@@ -153,8 +153,7 @@ function InstancedPropGroup({
   );
 }
 
-export function WorldBackdrop({ world, onTapFloor }: WorldBackdropProps) {
-  const quality = useMemo(() => getQualityProfile(), []);
+export const WorldBackdrop = memo(function WorldBackdrop({ world, playerPosRef, onTapFloor }: WorldBackdropProps) {
   const sinkOffset = world.id === "terumbu-karang" ? -0.22 : -0.06;
 
   const groupedProps = useMemo(() => {
@@ -183,11 +182,11 @@ export function WorldBackdrop({ world, onTapFloor }: WorldBackdropProps) {
             key={`${world.id}-${url}`}
             modelUrl={url}
             items={items}
-            castShadow={quality.shadows}
+            castShadow={false}
           />
         ))}
-        <AmbientLife world={world} />
+        <AmbientLife world={world} playerPosRef={playerPosRef} />
       </Suspense>
     </group>
   );
-}
+});

@@ -62,17 +62,18 @@ function buildCausticTexture(): THREE.CanvasTexture {
 }
 
 function buildForestFloorTexture(): THREE.CanvasTexture {
+  const size = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#9cb36b";
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 950; i += 1) {
-    const x = seeded(i * 13 + 1) * 512;
-    const y = seeded(i * 17 + 3) * 512;
-    const r = 7 + seeded(i * 19 + 5) * 24;
+  for (let i = 0; i < 320; i += 1) {
+    const x = seeded(i * 13 + 1) * size;
+    const y = seeded(i * 17 + 3) * size;
+    const r = 4 + seeded(i * 19 + 5) * 13;
     const pick = i % 4;
     ctx.fillStyle =
       pick === 0
@@ -82,8 +83,10 @@ function buildForestFloorTexture(): THREE.CanvasTexture {
           : pick === 2
             ? "rgba(156, 120, 73, 0.24)"
             : "rgba(88, 138, 56, 0.30)";
-    for (const ox of [-512, 0, 512]) {
-      for (const oy of [-512, 0, 512]) {
+    const oxList = x < r ? [0, size] : x > size - r ? [-size, 0] : [0];
+    const oyList = y < r ? [0, size] : y > size - r ? [-size, 0] : [0];
+    for (const ox of oxList) {
+      for (const oy of oyList) {
         ctx.beginPath();
         ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
         ctx.fill();
@@ -91,11 +94,11 @@ function buildForestFloorTexture(): THREE.CanvasTexture {
     }
   }
 
-  for (let i = 0; i < 1500; i += 1) {
-    const x = seeded(i * 23 + 7) * 512;
-    const y = seeded(i * 29 + 11) * 512;
+  for (let i = 0; i < 420; i += 1) {
+    const x = seeded(i * 23 + 7) * size;
+    const y = seeded(i * 29 + 11) * size;
     ctx.fillStyle = i % 3 === 0 ? "rgba(192, 166, 102, 0.34)" : "rgba(74, 120, 44, 0.38)";
-    ctx.fillRect(x, y, 2.5, 2.5);
+    ctx.fillRect(x, y, 2, 2);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -107,20 +110,23 @@ function buildForestFloorTexture(): THREE.CanvasTexture {
 }
 
 function buildRiverbankTexture(): THREE.CanvasTexture {
+  const size = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#b0a27e";
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 650; i += 1) {
-    const x = seeded(i * 31 + 2) * 512;
-    const y = seeded(i * 37 + 4) * 512;
-    const r = 8 + seeded(i * 41 + 6) * 20;
+  for (let i = 0; i < 240; i += 1) {
+    const x = seeded(i * 31 + 2) * size;
+    const y = seeded(i * 37 + 4) * size;
+    const r = 4 + seeded(i * 41 + 6) * 11;
     ctx.fillStyle = i % 2 === 0 ? "rgba(76, 114, 52, 0.2)" : "rgba(118, 94, 62, 0.18)";
-    for (const ox of [-512, 0, 512]) {
-      for (const oy of [-512, 0, 512]) {
+    const oxList = x < r ? [0, size] : x > size - r ? [-size, 0] : [0];
+    const oyList = y < r ? [0, size] : y > size - r ? [-size, 0] : [0];
+    for (const ox of oxList) {
+      for (const oy of oyList) {
         ctx.beginPath();
         ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
         ctx.fill();
@@ -134,32 +140,6 @@ function buildRiverbankTexture(): THREE.CanvasTexture {
   texture.repeat.set(36, 36);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
-}
-
-function buildTerrainBumpTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, 256, 256);
-
-  for (let i = 0; i < 700; i += 1) {
-    const x = seeded(i * 43 + 3) * 256;
-    const y = seeded(i * 47 + 9) * 256;
-    const r = 2 + seeded(i * 53 + 11) * 7;
-    const v = i % 2 === 0 ? 175 : 90;
-    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 36);
-  return tex;
 }
 
 function buildTerrainGeometry(world: WorldConfig, segments: number): THREE.PlaneGeometry {
@@ -319,7 +299,6 @@ export function WorldAtmosphere({ world, onTapFloor }: WorldAtmosphereProps) {
     if (groundMode === "riverbank") return buildRiverbankTexture();
     return buildForestFloorTexture();
   }, [groundMode]);
-  const bumpTex = useMemo(() => buildTerrainBumpTexture(), []);
 
   const terrainGeo = useMemo(
     () => buildTerrainGeometry(world, quality.terrainSegments),
@@ -345,12 +324,11 @@ export function WorldAtmosphere({ world, onTapFloor }: WorldAtmosphereProps) {
   useEffect(() => {
     return () => {
       groundTex?.dispose();
-      bumpTex.dispose();
       terrainGeo.dispose();
       skyDomeGeo.dispose();
       particleGeo.dispose();
     };
-  }, [groundTex, bumpTex, terrainGeo, skyDomeGeo, particleGeo]);
+  }, [groundTex, terrainGeo, skyDomeGeo, particleGeo]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -382,12 +360,10 @@ export function WorldAtmosphere({ world, onTapFloor }: WorldAtmosphereProps) {
         <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} />
       </mesh>
 
-      <mesh geometry={terrainGeo} receiveShadow onClick={handleFloorClick}>
+      <mesh geometry={terrainGeo} onClick={handleFloorClick}>
         <meshStandardMaterial
           ref={floorMatRef}
           map={groundTex}
-          bumpMap={bumpTex}
-          bumpScale={0.32}
           vertexColors
           roughness={0.92}
         />

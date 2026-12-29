@@ -114,7 +114,7 @@ export function ForageMission({ mission, onAnswer }: MissionViewProps) {
               type="button"
               disabled={picked || done}
               onClick={() => handleTap(bubble)}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink px-3 py-2 text-sm font-extrabold transition ${
+              className={`flex min-h-12 items-center justify-start gap-2 rounded-2xl border-2 border-ink px-2.5 py-2 text-left text-xs font-extrabold leading-tight transition sm:text-sm ${
                 bubble.offsetClass
               } ${
                 picked
@@ -127,7 +127,7 @@ export function ForageMission({ mission, onAnswer }: MissionViewProps) {
               ) : (
                 <ChoiceIcon label={bubble.label} />
               )}
-              <span className="truncate">{bubble.label}</span>
+              <span className="min-w-0 flex-1 whitespace-normal break-words">{bubble.label}</span>
             </button>
           );
         })}

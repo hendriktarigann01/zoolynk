@@ -73,6 +73,7 @@ interface GameStore extends RootState {
   setAudioSettings: (patch: Partial<AudioSettings>) => void;
   selectRegion: (regionId: string) => void;
   recordOutcome: (outcome: MissionOutcome) => void;
+  recordMemoryWin: (elapsedSec: number, fastWin: boolean) => void;
   resetSkill: (profileId: string, skill: Skill) => void;
   addPlayMs: (ms: number) => void;
   markBreak: () => void;
@@ -164,6 +165,24 @@ export const useGameStore = create<GameStore>()(
       setAudioSettings: (patch) =>
         set((state) => ({
           audio: { ...(state.audio ?? DEFAULT_AUDIO_SETTINGS), ...patch },
+        })),
+
+      recordMemoryWin: (elapsedSec, fastWin) =>
+        set((state) => ({
+          profiles: updateActive(state.profiles, state.activeProfileId, (profile) => {
+            const prev = profile.memoryStats;
+            const prevBest = prev?.bestTimeSec;
+            const bestTimeSec =
+              prevBest === undefined ? elapsedSec : Math.min(prevBest, elapsedSec);
+            return {
+              ...profile,
+              memoryStats: {
+                wins: (prev?.wins ?? 0) + 1,
+                bestTimeSec,
+                fastWin: Boolean(prev?.fastWin || fastWin),
+              },
+            };
+          }),
         })),
 
       selectRegion: (regionId) =>

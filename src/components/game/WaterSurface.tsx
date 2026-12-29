@@ -54,7 +54,9 @@ void main() {
 
   vec3 sunDir = normalize(vec3(-0.38, 0.52, -0.76));
   vec3 halfVec = normalize(sunDir + viewDir);
-  float spec = pow(max(dot(normal, halfVec), 0.0), 56.0) * 0.72;
+  float ndh = max(dot(normal, halfVec), 0.0);
+  float ndh4 = ndh * ndh * ndh * ndh;
+  float spec = ndh4 * ndh4 * 0.65;
 
   float shimmer = clamp(0.5 + 0.5 * (w1 + w2 + w3) * 0.55, 0.0, 1.0);
   vec3 waterCol = mix(uDeepColor, uSkyColor, clamp(fresnel * 0.85 + shimmer * 0.14, 0.0, 0.88));
@@ -92,7 +94,7 @@ export function WaterSurface({ world, onClick }: WaterSurfaceProps) {
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: world.terrainMode === "river" ? THREE.FrontSide : THREE.BackSide,
     });
   }, [world.waterSurfaceColor, world.skyColors, world.sunColor, world.waterSurfaceOpacity, world.terrainMode]);
 

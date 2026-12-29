@@ -112,8 +112,9 @@ export function HomeClient() {
   }
 
   const dailyGoal = getDailyGoal(active.collection);
-  const earnedBadges = evaluateBadges(active.collection).filter((b) => b.earned).length;
-  const totalBadges = evaluateBadges(active.collection).length;
+  const allBadges = evaluateBadges(active.collection, active.memoryStats);
+  const earnedBadges = allBadges.filter((b) => b.earned).length;
+  const totalBadges = allBadges.length;
 
   return (
     <main className="mx-auto flex h-full w-full max-w-md flex-col justify-between gap-6 p-6 pb-10">
@@ -141,7 +142,7 @@ export function HomeClient() {
           <Award className="h-5 w-5 shrink-0 text-sea" />
           <div className="min-w-0">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-deep/65">
-              Stiker
+              Lencana
             </p>
             <p className="text-sm font-black text-ink">
               {earnedBadges}/{totalBadges} terbuka

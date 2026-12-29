@@ -97,9 +97,8 @@ export function GrassField({ world, count }: { world: WorldConfig; count: number
   const geometry = useMemo(() => buildGrassTuftGeometry(), []);
 
   const material = useMemo(() => {
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       vertexColors: true,
-      roughness: 0.88,
       side: THREE.DoubleSide,
     });
     mat.customProgramCacheKey = () => "zoolynk-grass-sway";

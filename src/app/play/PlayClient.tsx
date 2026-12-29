@@ -8,19 +8,21 @@
 
 "use client";
 
-import { ArrowLeft, ArrowRight, Award, ChevronDown, ChevronUp, Eye, Music, Sparkles, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGLTF } from "@react-three/drei";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Eye, Music, RotateCcw, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { BreakSheet } from "@/components/game/BreakSheet";
 import { ExplorerVehicle, type SwimInput, type TapTarget } from "@/components/game/ExplorerVehicle";
 import { MissionPanel } from "@/components/game/MissionPanel";
-import { Scene, type ScenePhase } from "@/components/game/Scene";
+import { Scene, type CameraOrbit, type ScenePhase } from "@/components/game/Scene";
 import { TouchJoystick } from "@/components/game/TouchJoystick";
 import { WorldAnimal } from "@/components/game/WorldAnimal";
 import { WorldBackdrop } from "@/components/game/WorldBackdrop";
-import { WorldMap, type MapAnimalPoint, type MapPlayerPoint } from "@/components/game/WorldMap";
+import { WorldMap } from "@/components/game/WorldMap";
 import { WorldTransition } from "@/components/game/WorldTransition";
+import { AchievementBadge } from "@/components/ui/AchievementBadge";
 import { BigButton } from "@/components/ui/BigButton";
 import { ConfettiBurst } from "@/components/ui/ConfettiBurst";
 import { loadRegionAnimals, visibleFacts } from "@/lib/content/loader";
@@ -69,6 +71,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const profile = useGameStore(currentProfile);
 
   const [entering, setEntering] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(12);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [loadStage, setLoadStage] = useState("Menyiapkan dunia 3D...");
+  const [cameraRotated, setCameraRotated] = useState(false);
   const [phase, setPhase] = useState<ScenePhase>("explore");
   const [focusedAnimalId, setFocusedAnimalId] = useState<string>("");
   const [nearbyAnimalId, setNearbyAnimalId] = useState<string | null>(null);
@@ -86,26 +92,21 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [celebrationBadges, setCelebrationBadges] = useState<BadgeStatus[]>([]);
   const [dailyGoalJustCompleted, setDailyGoalJustCompleted] = useState(false);
-  const [mapData, setMapData] = useState<{ player: MapPlayerPoint; animals: MapAnimalPoint[] }>(() => ({
-    player: { x: world.playerStart[0], y: world.playerStart[1], z: world.playerStart[2], yaw: Math.PI },
-    animals: animals.map((item) => {
-      const pos = animalOrbitPosition(world.habitats[item.id], 0, world.worldRadius);
-      return {
-        id: item.id,
-        name: item.name,
-        zoneName: world.habitats[item.id]?.zoneName ?? world.name,
-        x: pos[0],
-        y: pos[1],
-        z: pos[2],
-        collected: false,
-      };
-    }),
-  }));
 
   const playerPosRef = useRef(new THREE.Vector3(...world.playerStart));
   const playerYawRef = useRef(Math.PI);
   const focusPosRef = useRef(new THREE.Vector3(0, 1.4, 6.5));
   const focusSizeRef = useRef(2.0);
+  const cameraOrbitRef = useRef<CameraOrbit>({ yaw: 0, pitch: 0.43 });
+  const dragCamRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    moved: boolean;
+  } | null>(null);
+  const cameraDraggedAtRef = useRef(0);
   const inputRef = useRef<SwimInput>({ x: 0, y: 0, z: 0 });
   const joyRef = useRef({ x: 0, z: 0 });
   const vertBtnRef = useRef<-1 | 0 | 1>(0);
@@ -150,8 +151,83 @@ export function PlayClient({ regionId }: { regionId: string }) {
   }, [stopSpeech, stopClip]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setEntering(false), 1050);
-    return () => window.clearTimeout(timer);
+    const urls = new Set<string>([world.explorerModelUrl]);
+    for (const animal of animals) {
+      if (animal.modelUrl) urls.add(animal.modelUrl);
+    }
+    for (const propUrl of Object.values(world.propModels)) {
+      if (propUrl) urls.add(propUrl);
+    }
+    for (const pod of world.ambientPods) {
+      if (pod.modelUrl) urls.add(pod.modelUrl);
+    }
+    if (world.outerWhaleUrl) urls.add(world.outerWhaleUrl);
+    if (world.jellyfishUrl) urls.add(world.jellyfishUrl);
+
+    const mgr = THREE.DefaultLoadingManager;
+    const prevStart = mgr.onStart;
+    const prevProgress = mgr.onProgress;
+    const prevLoad = mgr.onLoad;
+    const prevError = mgr.onError;
+    let settled = false;
+    let loadStarted = false;
+
+    const markAssetsReady = () => {
+      if (settled) return;
+      settled = true;
+      setLoadProgress(92);
+      setLoadStage("Menyiapkan cahaya & shader 3D...");
+      setAssetsReady(true);
+    };
+
+    mgr.onStart = (_url, loaded, total) => {
+      loadStarted = true;
+      if (total > 0) {
+        setLoadProgress(Math.max(15, Math.min(88, Math.round((loaded / total) * 85))));
+      }
+      setLoadStage("Memuat satwa & alam 3D...");
+    };
+    mgr.onProgress = (_url, loaded, total) => {
+      loadStarted = true;
+      if (total > 0) {
+        setLoadProgress(Math.max(15, Math.min(88, Math.round((loaded / total) * 85))));
+      }
+    };
+    mgr.onLoad = () => {
+      markAssetsReady();
+    };
+    mgr.onError = () => {
+      // Do not trap user behind preloader if a single optional asset request errors out
+    };
+
+    for (const url of urls) {
+      useGLTF.preload(url);
+    }
+
+    // If all GLBs were already cached in suspend-react, LoadingManager callbacks never fire
+    const cacheCheckTimer = window.setTimeout(() => {
+      if (!loadStarted) markAssetsReady();
+    }, 450);
+    const hardFallbackTimer = window.setTimeout(() => {
+      markAssetsReady();
+      setLoadProgress(100);
+      setEntering(false);
+    }, 20000);
+
+    return () => {
+      window.clearTimeout(cacheCheckTimer);
+      window.clearTimeout(hardFallbackTimer);
+      mgr.onStart = prevStart;
+      mgr.onProgress = prevProgress;
+      mgr.onLoad = prevLoad;
+      mgr.onError = prevError;
+    };
+  }, [world, animals]);
+
+  const handleSceneReady = useCallback(() => {
+    setLoadProgress(100);
+    setLoadStage("Siap menjelajah!");
+    window.setTimeout(() => setEntering(false), 260);
   }, []);
 
   const syncCombinedInput = useCallback(() => {
@@ -168,11 +244,16 @@ export function PlayClient({ regionId }: { regionId: string }) {
 
     const jx = joyRef.current.x;
     const jz = joyRef.current.z;
-    const x = kx !== 0 ? kx : jx;
-    const z = kz !== 0 ? kz : jz;
+    const localX = kx !== 0 ? kx : jx;
+    const localZ = kz !== 0 ? kz : jz;
+    const yaw = cameraOrbitRef.current.yaw;
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const x = localX * cosY + localZ * sinY;
+    const z = -localX * sinY + localZ * cosY;
     const y = ky !== 0 ? Math.sign(ky) : vertBtnRef.current;
     inputRef.current = { x, y, z };
-    if (Math.hypot(x, y, z) > 0.08) setHasMoved(true);
+    if (Math.hypot(localX, y, localZ) > 0.08) setHasMoved(true);
   }, []);
 
   const clearInputs = useCallback(() => {
@@ -295,30 +376,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
       }
       prevNearbyRef.current = nextNearby;
       setNearbyAnimalId(nextNearby);
-
-      setMapData({
-        player: {
-          x: playerPosRef.current.x,
-          y: playerPosRef.current.y,
-          z: playerPosRef.current.z,
-          yaw: playerYawRef.current,
-        },
-        animals: animals.map((item) => {
-          const pos =
-            animalPositionsRef.current[item.id] ??
-            animalOrbitPosition(world.habitats[item.id], 0, world.worldRadius);
-          return {
-            id: item.id,
-            name: item.name,
-            zoneName: world.habitats[item.id]?.zoneName ?? world.name,
-            x: pos[0],
-            y: pos[1],
-            z: pos[2],
-            collected: collectedIds.has(item.id),
-          };
-        }),
-      });
-    }, 100);
+    }, 140);
     return () => window.clearInterval(timer);
   }, [hydrated, phase, animals, profile?.collection, playSonar, playAnimalCall, world]);
 
@@ -368,12 +426,67 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const handleTapFloor = useCallback(
     (x: number, z: number) => {
       if (phase !== "explore" || mapOpen) return;
+      if (Date.now() - cameraDraggedAtRef.current < 160) return;
       tapTargetRef.current = { x, z };
       setHasMoved(true);
       playBubble();
     },
     [phase, mapOpen, playBubble],
   );
+
+  const handleCanvasPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (phase !== "explore" || mapOpen || entering) return;
+      dragCamRef.current = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        moved: false,
+      };
+    },
+    [phase, mapOpen, entering],
+  );
+
+  const handleCanvasPointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = dragCamRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const dx = event.clientX - drag.lastX;
+      const dy = event.clientY - drag.lastY;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 8) {
+        drag.moved = true;
+      }
+      if (!drag.moved) return;
+      cameraOrbitRef.current.yaw -= dx * 0.0065;
+      cameraOrbitRef.current.pitch = Math.max(
+        0.14,
+        Math.min(0.92, cameraOrbitRef.current.pitch + dy * 0.0045),
+      );
+      cameraDraggedAtRef.current = Date.now();
+      setCameraRotated(true);
+      syncCombinedInput();
+    },
+    [syncCombinedInput],
+  );
+
+  const handleCanvasPointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragCamRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.moved) {
+      cameraDraggedAtRef.current = Date.now();
+    }
+    dragCamRef.current = null;
+  }, []);
+
+  const resetCameraOrbit = useCallback(() => {
+    cameraOrbitRef.current = { yaw: 0, pitch: 0.43 };
+    setCameraRotated(false);
+    syncCombinedInput();
+  }, [syncCombinedInput]);
 
   const handleTapAnimal = useCallback(
     (targetId: string) => {
@@ -486,9 +599,11 @@ export function PlayClient({ regionId }: { regionId: string }) {
       setLastChoice(choice);
       const passed = choice === activeMission.answer;
       const isFinal = missionIndex + 1 >= episodeMissions.length;
-      const prevCollection = useGameStore.getState().profiles.find(
+      const activeBefore = useGameStore.getState().profiles.find(
         (p) => p.id === useGameStore.getState().activeProfileId,
-      )?.collection ?? {};
+      );
+      const prevCollection = activeBefore?.collection ?? {};
+      const prevMemoryStats = activeBefore?.memoryStats;
       const prevDaily = getDailyGoal(prevCollection);
 
       recordOutcome({
@@ -523,7 +638,12 @@ export function PlayClient({ regionId }: { regionId: string }) {
       }
       if (passed) {
         const nextCollection = updated?.collection ?? prevCollection;
-        const newlyEarned = detectNewlyEarnedBadges(prevCollection, nextCollection);
+        const newlyEarned = detectNewlyEarnedBadges(
+          prevCollection,
+          nextCollection,
+          prevMemoryStats,
+          updated?.memoryStats,
+        );
         const nextDaily = getDailyGoal(nextCollection);
         const completedDailyNow = !prevDaily.completed && nextDaily.completed;
         setCelebrationBadges(newlyEarned);
@@ -591,41 +711,57 @@ export function PlayClient({ regionId }: { regionId: string }) {
 
   return (
     <main className="relative h-full w-full overflow-hidden">
-      <WorldTransition visible={entering} world={world} />
-
-      <Scene
+      <WorldTransition
+        visible={entering}
         world={world}
-        phase={phase}
-        entering={entering}
-        playerPosRef={playerPosRef}
-        focusPosRef={focusPosRef}
-        focusSizeRef={focusSizeRef}
+        progress={loadProgress}
+        stageLabel={loadStage}
+      />
+
+      <div
+        className="h-full w-full touch-none"
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
       >
-        <WorldBackdrop world={world} onTapFloor={handleTapFloor} />
-        <ExplorerVehicle
+        <Scene
           world={world}
-          inputRef={inputRef}
-          tapTargetRef={tapTargetRef}
+          phase={phase}
+          entering={entering}
+          assetsReady={assetsReady}
+          onSceneReady={handleSceneReady}
           playerPosRef={playerPosRef}
-          playerYawRef={playerYawRef}
-          solidsRef={solidsRef}
-          frozen={phase !== "explore" || mapOpen}
-        />
-        {animals.map((animal) => (
-          <WorldAnimal
-            key={animal.id}
+          focusPosRef={focusPosRef}
+          focusSizeRef={focusSizeRef}
+          cameraOrbitRef={cameraOrbitRef}
+        >
+          <WorldBackdrop world={world} playerPosRef={playerPosRef} onTapFloor={handleTapFloor} />
+          <ExplorerVehicle
             world={world}
-            animal={animal}
-            collected={collectedSet.has(animal.id)}
-            isFocused={focusedAnimalId === animal.id}
-            phase={phase}
+            inputRef={inputRef}
+            tapTargetRef={tapTargetRef}
             playerPosRef={playerPosRef}
-            animalPositionsRef={animalPositionsRef}
+            playerYawRef={playerYawRef}
             solidsRef={solidsRef}
-            onTapAnimal={handleTapAnimal}
+            frozen={phase !== "explore" || mapOpen}
           />
-        ))}
-      </Scene>
+          {animals.map((animal) => (
+            <WorldAnimal
+              key={animal.id}
+              world={world}
+              animal={animal}
+              collected={collectedSet.has(animal.id)}
+              isFocused={focusedAnimalId === animal.id}
+              phase={phase}
+              playerPosRef={playerPosRef}
+              animalPositionsRef={animalPositionsRef}
+              solidsRef={solidsRef}
+              onTapAnimal={handleTapAnimal}
+            />
+          ))}
+        </Scene>
+      </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-4">
         <button
@@ -646,15 +782,29 @@ export function PlayClient({ regionId }: { regionId: string }) {
         {phase === "explore" ? (
           <WorldMap
             world={world}
-            player={mapData.player}
-            animals={mapData.animals}
+            animals={animals}
+            collection={profile.collection}
+            playerPosRef={playerPosRef}
+            playerYawRef={playerYawRef}
+            animalPositionsRef={animalPositionsRef}
             open={mapOpen}
             onOpenChange={handleMapOpenChange}
             onNavigateTo={handleNavigateFromMap}
           />
         ) : null}
 
-        <div className="pointer-events-auto relative">
+        <div className="pointer-events-auto relative flex items-center gap-2">
+          {phase === "explore" && cameraRotated ? (
+            <button
+              type="button"
+              onClick={resetCameraOrbit}
+              aria-label="Reset kamera"
+              className="flex min-h-11 items-center gap-1 rounded-full border-2 border-foam/35 bg-deep/75 px-3 text-xs font-bold text-foam shadow-[0_4px_12px_rgba(6,40,56,0.35)] backdrop-blur-md"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Kamera</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setAudioMenuOpen((open) => !open)}
@@ -667,8 +817,8 @@ export function PlayClient({ regionId }: { regionId: string }) {
           {audioMenuOpen ? (
             <div
               role="dialog"
-              aria-label="Pengaturan suara"
-              className="absolute right-0 top-13 z-40 w-64 rounded-3xl border-2 border-ink bg-foam/95 p-4 text-ink shadow-[0_8px_0_0_var(--color-ink)] backdrop-blur-md"
+              aria-label="Pengaturan permainan"
+              className="absolute right-0 top-13 z-40 w-68 rounded-3xl border-2 border-ink bg-foam/95 p-4 text-ink shadow-[0_8px_0_0_var(--color-ink)] backdrop-blur-md"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-xs font-extrabold">
@@ -902,10 +1052,10 @@ export function PlayClient({ regionId }: { regionId: string }) {
                 {celebrationBadges.map((badge) => (
                   <span
                     key={badge.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-ink bg-sea px-3 py-1 text-xs font-extrabold text-foam"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-sea py-0.5 pl-1 pr-3 text-xs font-extrabold text-foam"
                   >
-                    <Award className="h-3.5 w-3.5" />
-                    <span>Stiker: {badge.title}</span>
+                    <AchievementBadge badgeId={badge.id} earned size="sm" className="h-6 w-6" />
+                    <span>Lencana: {badge.title}</span>
                   </span>
                 ))}
               </div>

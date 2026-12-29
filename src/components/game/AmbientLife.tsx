@@ -10,7 +10,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import {
   buildNormalizedCreature,
@@ -229,10 +229,16 @@ function RoamingAnimatedPod({
   spec,
   obstacles,
   podScale,
+  playerPosRef,
+  animFullDist,
+  animCullDist,
 }: {
   spec: AmbientPodSpec;
   obstacles: Obstacle[];
   podScale: number;
+  playerPosRef?: MutableRefObject<THREE.Vector3>;
+  animFullDist: number;
+  animCullDist: number;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const gltf = useGLTF(spec.modelUrl);
@@ -243,6 +249,9 @@ function RoamingAnimatedPod({
   const orbitAngleRef = useRef(spec.phase);
   const yawRef = useRef(0);
   const rollRef = useRef(0);
+  const animAccumRef = useRef(0);
+  const moveAccumRef = useRef(0);
+  const frameCountRef = useRef(0);
 
   const count = Math.max(1, Math.min(POD_OFFSETS.length, Math.round(spec.podCount * podScale)));
   const members = useMemo(
@@ -281,10 +290,46 @@ function RoamingAnimatedPod({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    for (const mixer of mixers) mixer.update(dt);
+    const cur = posRef.current;
+    const dist = playerPosRef
+      ? Math.hypot(cur[0] - playerPosRef.current.x, cur[2] - playerPosRef.current.z)
+      : 0;
+
+    frameCountRef.current = (frameCountRef.current + 1) % 4;
+    if (dist <= animFullDist) {
+      for (const mixer of mixers) mixer.update(dt);
+      animAccumRef.current = 0;
+    } else if (dist <= animCullDist) {
+      animAccumRef.current += dt;
+      if (frameCountRef.current % 2 === 0) {
+        for (const mixer of mixers) mixer.update(animAccumRef.current);
+        animAccumRef.current = 0;
+      }
+    }
+
     if (!groupRef.current) return;
 
-    const cur = posRef.current;
+    // Distant ambient pods advance along their ellipse every 4th frame without obstacle checks
+    if (dist > animCullDist) {
+      moveAccumRef.current += dt;
+      if (frameCountRef.current !== 0) return;
+      const farDt = moveAccumRef.current;
+      moveAccumRef.current = 0;
+      const meanRadius = Math.max(6, 0.5 * (spec.rx + spec.rz));
+      orbitAngleRef.current += (spec.speed / meanRadius) * farDt;
+      const farTarget = podPoint(spec, orbitAngleRef.current, t);
+      const dx = farTarget[0] - cur[0];
+      const dz = farTarget[2] - cur[2];
+      cur[0] = farTarget[0];
+      cur[1] = farTarget[1];
+      cur[2] = farTarget[2];
+      yawRef.current = headingFromDelta(dx, dz, yawRef.current);
+      groupRef.current.position.set(cur[0], cur[1], cur[2]);
+      groupRef.current.rotation.y = yawRef.current;
+      groupRef.current.rotation.z = 0;
+      return;
+    }
+
     const target = podPoint(spec, orbitAngleRef.current, t);
     const meanRadius = Math.max(6, 0.5 * (spec.rx + spec.rz));
     const speed = spec.speed;
@@ -313,7 +358,9 @@ function RoamingAnimatedPod({
       0.8,
       obstacles,
     );
-    posRef.current = [safe.x, nextY, safe.z];
+    cur[0] = safe.x;
+    cur[1] = nextY;
+    cur[2] = safe.z;
 
     const desiredYaw = headingFromDelta(velRef.current[0], velRef.current[1], yawRef.current);
     let diff = desiredYaw - yawRef.current;
@@ -342,11 +389,17 @@ function PodModelRouter({
   specs,
   obstacles,
   podScale,
+  playerPosRef,
+  animFullDist,
+  animCullDist,
 }: {
   modelUrl: string;
   specs: AmbientPodSpec[];
   obstacles: Obstacle[];
   podScale: number;
+  playerPosRef?: MutableRefObject<THREE.Vector3>;
+  animFullDist: number;
+  animCullDist: number;
 }) {
   const gltf = useGLTF(modelUrl);
   if (gltf.animations.length === 0) {
@@ -367,6 +420,9 @@ function PodModelRouter({
           spec={spec}
           obstacles={obstacles}
           podScale={podScale}
+          playerPosRef={playerPosRef}
+          animFullDist={animFullDist}
+          animCullDist={animCullDist}
         />
       ))}
     </>
@@ -427,7 +483,17 @@ function AmbientWhale({
   );
 }
 
-function AmbientJellyfish({ jellyUrl, count }: { jellyUrl: string; count: number }) {
+function AmbientJellyfish({
+  jellyUrl,
+  count,
+  playerPosRef,
+  animCullDist,
+}: {
+  jellyUrl: string;
+  count: number;
+  playerPosRef?: MutableRefObject<THREE.Vector3>;
+  animCullDist: number;
+}) {
   const groupRef = useRef<THREE.Group>(null);
   const gltf = useGLTF(jellyUrl);
   const spots = useMemo(() => JELLYFISH_SPOTS.slice(0, count), [count]);
@@ -460,9 +526,20 @@ function AmbientJellyfish({ jellyUrl, count }: { jellyUrl: string; count: number
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    for (const mixer of mixers) mixer.update(dt);
-    if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
+    const p = playerPosRef?.current;
+    const maxDistSq = (animCullDist + 10) * (animCullDist + 10);
+
+    for (let idx = 0; idx < mixers.length; idx += 1) {
+      const spot = spots[idx];
+      if (p) {
+        const dx = spot[0] - p.x;
+        const dz = spot[2] - p.z;
+        if (dx * dx + dz * dz > maxDistSq) continue;
+      }
+      mixers[idx].update(dt);
+    }
+    if (!groupRef.current) return;
     groupRef.current.children.forEach((child, idx) => {
       child.position.y = spots[idx][1] + Math.sin(t * 1.4 + idx) * 0.45;
       const pulse = 1 + Math.sin(t * 2.4 + idx) * 0.08;
@@ -479,7 +556,13 @@ function AmbientJellyfish({ jellyUrl, count }: { jellyUrl: string; count: number
   );
 }
 
-export function AmbientLife({ world }: { world: WorldConfig }) {
+export function AmbientLife({
+  world,
+  playerPosRef,
+}: {
+  world: WorldConfig;
+  playerPosRef?: MutableRefObject<THREE.Vector3>;
+}) {
   const quality = useMemo(() => getQualityProfile(), []);
   const podsByUrl = useMemo(() => {
     const map = new Map<string, AmbientPodSpec[]>();
@@ -500,6 +583,9 @@ export function AmbientLife({ world }: { world: WorldConfig }) {
           specs={specs}
           obstacles={world.staticObstacles}
           podScale={quality.podScale}
+          playerPosRef={playerPosRef}
+          animFullDist={quality.animFullDist}
+          animCullDist={quality.animCullDist}
         />
       ))}
       {world.outerWhaleUrl
@@ -508,7 +594,12 @@ export function AmbientLife({ world }: { world: WorldConfig }) {
           ))
         : null}
       {world.jellyfishUrl ? (
-        <AmbientJellyfish jellyUrl={world.jellyfishUrl} count={quality.jellyfishCount} />
+        <AmbientJellyfish
+          jellyUrl={world.jellyfishUrl}
+          count={quality.jellyfishCount}
+          playerPosRef={playerPosRef}
+          animCullDist={quality.animCullDist}
+        />
       ) : null}
     </group>
   );
