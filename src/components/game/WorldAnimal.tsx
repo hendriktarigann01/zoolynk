@@ -68,7 +68,6 @@ function getContactShadowTexture(): THREE.CanvasTexture | null {
 export const WorldAnimal = memo(function WorldAnimal({
   world,
   animal,
-  collected,
   isFocused,
   hiddenForMission = false,
   phase,
@@ -79,7 +78,6 @@ export const WorldAnimal = memo(function WorldAnimal({
 }: WorldAnimalProps) {
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
-  const markerRef = useRef<THREE.Group>(null);
 
   const spot = world.habitats[animal.id];
   const movement = spot?.movement ?? "swim";
@@ -88,6 +86,8 @@ export const WorldAnimal = memo(function WorldAnimal({
   const surfaceOffset = tuning.surfaceSink ?? -0.08;
   const groundOffset = (tuning.groundOffset ?? 0) * ((animal.targetSize ?? 2) / 3.2);
   const swimBounds = swimVerticalBounds(world);
+  const bodyRadius = Math.max(0.7, (animal.targetSize ?? 2) * 0.35);
+  const maxRiverSwimY = (world.waterSurfaceY ?? 1.65) - Math.max(0.4, bodyRadius * 0.45);
   const detectRange =
     world.terrainMode === "river" && movement === "ground" ? 10.5 : PROXIMITY_DETECT;
 
@@ -97,7 +97,9 @@ export const WorldAnimal = memo(function WorldAnimal({
   } else if (movement === "surface") {
     initialPos[1] = (world.waterSurfaceY ?? 1.65) + surfaceOffset;
   } else if (movement === "swim") {
-    initialPos[1] = Math.max(swimBounds.minY, Math.min(swimBounds.maxY, initialPos[1]));
+    const clampedSwimY = Math.max(swimBounds.minY, Math.min(swimBounds.maxY, initialPos[1]));
+    initialPos[1] =
+      world.terrainMode === "river" ? Math.min(clampedSwimY, maxRiverSwimY) : clampedSwimY;
   }
   const initialYaw = animalOrbitHeading(spot, 0, world.worldRadius);
 
@@ -113,10 +115,6 @@ export const WorldAnimal = memo(function WorldAnimal({
   const pitchRef = useRef(0);
   const obstaclesBufRef = useRef<Obstacle[]>([]);
   const playerObstacleRef = useRef<Obstacle>({ x: 0, z: 0, r: 1.2, yMin: 0, yMax: 0 });
-  const bodyRadius = Math.max(0.7, (animal.targetSize ?? 2) * 0.35);
-  const markerBaseY = alignBottom
-    ? (animal.targetSize ?? 2) * 0.92 + 0.85
-    : (animal.targetSize ?? 2) * 0.48 + 0.95;
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -222,22 +220,26 @@ export const WorldAnimal = memo(function WorldAnimal({
 
       const wantedX = cur[0] + velRef.current[0] * dt;
       const wantedZ = cur[2] + velRef.current[2] * dt;
+      const rawSwimY = Math.max(
+        swimBounds.minY,
+        Math.min(swimBounds.maxY, cur[1] + velRef.current[1] * dt),
+      );
       const preY =
         movement === "ground"
           ? sampleTerrainHeight(wantedX, wantedZ, world)
           : movement === "surface"
             ? (world.waterSurfaceY ?? 1.65) + surfaceOffset
-            : Math.max(swimBounds.minY, Math.min(swimBounds.maxY, cur[1] + velRef.current[1] * dt));
-      const resolved = nearPlayer
-        ? resolveCircleCollisions(
-            wantedX,
-            wantedZ,
-            preY,
-            bodyRadius,
-            bodyRadius * 0.6,
-            allObstacles,
-          )
-        : { x: wantedX, z: wantedZ };
+            : world.terrainMode === "river" && movement === "swim"
+              ? Math.min(rawSwimY, maxRiverSwimY)
+              : rawSwimY;
+      const resolved = resolveCircleCollisions(
+        wantedX,
+        wantedZ,
+        preY,
+        bodyRadius,
+        bodyRadius * 0.6,
+        nearPlayer ? allObstacles : world.staticObstacles,
+      );
       const clamped = clampToRadius(resolved.x, resolved.z, world.worldRadius);
       if (world.terrainMode === "river") {
         const { centerX, halfWidth } = riverChannelInfo(clamped.z);
@@ -312,19 +314,6 @@ export const WorldAnimal = memo(function WorldAnimal({
       bodyRef.current.rotation.z = rollRef.current;
       bodyRef.current.rotation.x = pitchRef.current;
     }
-    if (markerRef.current) {
-      const pPos = playerPosRef.current;
-      const dx = cur[0] - pPos.x;
-      const dy = cur[1] - pPos.y;
-      const dz = cur[2] - pPos.z;
-      const withinBeaconRadius = dx * dx + dy * dy + dz * dz < 26 * 26;
-      const showMarker = phase === "explore" && !collected && !isFocused && withinBeaconRadius;
-      markerRef.current.visible = showMarker;
-      if (showMarker) {
-        markerRef.current.position.y = markerBaseY + Math.sin(t * 2.8 + (spot?.phaseOffset ?? 0)) * 0.14;
-        markerRef.current.rotation.y = t * 1.8;
-      }
-    }
   });
 
   function handleSelect(event?: ThreeEvent<MouseEvent>) {
@@ -347,16 +336,6 @@ export const WorldAnimal = memo(function WorldAnimal({
           <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
         </mesh>
       ) : null}
-      <group ref={markerRef} position={[0, markerBaseY, 0]} visible={false}>
-        <mesh scale={[0.85, 1.3, 0.85]}>
-          <octahedronGeometry args={[0.15, 0]} />
-          <meshBasicMaterial color="#ff6b4a" fog={false} />
-        </mesh>
-        <mesh position={[0, 0.27, 0]}>
-          <sphereGeometry args={[0.065, 8, 8]} />
-          <meshBasicMaterial color="#ffd15c" fog={false} />
-        </mesh>
-      </group>
 
       <group ref={bodyRef}>
         {animal.modelUrl ? (

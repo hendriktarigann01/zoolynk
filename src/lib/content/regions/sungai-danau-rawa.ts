@@ -193,7 +193,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Serangga & Ikan Kecil",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -942,7 +942,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Larva Nyamuk & Kutu Air",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1049,7 +1049,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Alga & Cacing Air",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1691,7 +1691,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Kepiting & Ikan Sungai",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -1905,7 +1905,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Biji Air & Siput Kecil",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {
@@ -2012,7 +2012,7 @@ export const REGION_SUNGAI_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Cacing & Udang Kecil",
-        "hint": "Pilih Jalur Aman dan hindari rintangan sungai selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan sungai selama 3 langkah.",
         "requires": []
       },
       {

@@ -76,6 +76,37 @@ class SceneErrorBoundary extends Component<
   }
 }
 
+function avoidStaticObstaclesForCamera(
+  camX: number,
+  camY: number,
+  camZ: number,
+  lookX: number,
+  lookZ: number,
+  world: WorldConfig,
+): [number, number, number] {
+  let x = camX;
+  let y = camY;
+  let z = camZ;
+  for (let i = 0; i < world.staticObstacles.length; i += 1) {
+    const obs = world.staticObstacles[i];
+    if (y < obs.yMin - 0.5 || y > obs.yMax + 1.2) continue;
+    const dx = x - obs.x;
+    const dz = z - obs.z;
+    const dist = Math.hypot(dx, dz);
+    const minClear = obs.r + 1.1;
+    if (dist < minClear) {
+      const toLookX = lookX - x;
+      const toLookZ = lookZ - z;
+      const toLookDist = Math.hypot(toLookX, toLookZ) || 1;
+      const push = minClear - dist + 0.35;
+      x += (toLookX / toLookDist) * push;
+      z += (toLookZ / toLookDist) * push;
+      y = Math.max(y, sampleTerrainHeight(x, z, world) + 0.9);
+    }
+  }
+  return [x, y, z];
+}
+
 function SceneCamera({
   world,
   phase,
@@ -116,16 +147,18 @@ function SceneCamera({
       const camDist = 11.6;
       const horiz = Math.cos(orbit.pitch) * camDist;
       const height = Math.sin(orbit.pitch) * camDist;
-      targetPos.current.set(
+      const lookX = p.x - Math.sin(orbit.yaw) * 2.5;
+      const lookZ = p.z - Math.cos(orbit.yaw) * 2.5;
+      const [cx, cy, cz] = avoidStaticObstaclesForCamera(
         p.x + Math.sin(orbit.yaw) * horiz,
         p.y + height,
         p.z + Math.cos(orbit.yaw) * horiz,
+        lookX,
+        lookZ,
+        world,
       );
-      targetLook.current.set(
-        p.x - Math.sin(orbit.yaw) * 2.5,
-        p.y - 0.2,
-        p.z - Math.cos(orbit.yaw) * 2.5,
-      );
+      targetPos.current.set(cx, cy, cz);
+      targetLook.current.set(lookX, p.y - 0.2, lookZ);
     } else if (phase === "amati" || phase === "misi") {
       const lookY = f.y + Math.min(focusSize * 0.45, 2.2);
       const rawCamY = f.y + Math.max(0.85, focusSize * 0.55);
@@ -133,13 +166,15 @@ function SceneCamera({
         const camX = f.x + dist * 0.22;
         const camZ = f.z + dist * 1.15;
         const camY = Math.max(rawCamY, sampleTerrainHeight(camX, camZ, world) + 0.9);
-        targetPos.current.set(camX, camY, camZ);
+        const [cx, cy, cz] = avoidStaticObstaclesForCamera(camX, camY, camZ, f.x, f.z, world);
+        targetPos.current.set(cx, cy, cz);
         targetLook.current.set(f.x + dist * 0.34, lookY, f.z);
       } else {
         const camX = f.x;
         const camZ = f.z + dist * 1.25;
         const camY = Math.max(rawCamY, sampleTerrainHeight(camX, camZ, world) + 0.9);
-        targetPos.current.set(camX, camY, camZ);
+        const [cx, cy, cz] = avoidStaticObstaclesForCamera(camX, camY, camZ, f.x, f.z, world);
+        targetPos.current.set(cx, cy, cz);
         targetLook.current.set(f.x, lookY - dist * 0.22, f.z);
       }
     } else {

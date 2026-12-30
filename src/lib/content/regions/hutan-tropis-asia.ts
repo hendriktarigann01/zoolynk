@@ -193,7 +193,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Daun & Buah Hutan",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -300,7 +300,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Tunas Daun Muda",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -407,7 +407,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Madu & Serangga",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -621,7 +621,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Rumput & Daun Segar",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -728,7 +728,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Akar & Buah Hutan",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -835,7 +835,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Buah & Biji Hutan",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {
@@ -1584,7 +1584,7 @@ export const REGION_HUTAN_ANIMALS: Animal[] = [
           "Batu"
         ],
         "answer": "Biji & Buah Jatuh",
-        "hint": "Pilih Jalur Aman dan hindari rintangan hutan selama 3 langkah.",
+        "hint": "Pilih jalur yang tenang dan hindari rintangan hutan selama 3 langkah.",
         "requires": []
       },
       {

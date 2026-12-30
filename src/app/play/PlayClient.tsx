@@ -16,6 +16,7 @@ import {
   ChevronUp,
   Eye,
   Music,
+  Navigation,
   RotateCcw,
   Sparkles,
   Square,
@@ -101,11 +102,13 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const [lastChoice, setLastChoice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [breakDue, setBreakDue] = useState(false);
+  const [breakMinutesShown, setBreakMinutesShown] = useState(10);
   const [mapOpen, setMapOpen] = useState(false);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [celebrationBadges, setCelebrationBadges] = useState<BadgeStatus[]>([]);
   const [dailyGoalJustCompleted, setDailyGoalJustCompleted] = useState(false);
   const [trackedAnimalId, setTrackedAnimalId] = useState<string | null>(null);
+  const [targetNavHint, setTargetNavHint] = useState<{ deg: number; distM: number } | null>(null);
   const [correctToast, setCorrectToast] = useState<string | null>(null);
 
   const playerPosRef = useRef(new THREE.Vector3(...world.playerStart));
@@ -352,6 +355,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
         nextBreakAtMsRef.current = limit;
       }
       if (sessionPlayMsRef.current >= nextBreakAtMsRef.current && phase === "explore") {
+        setBreakMinutesShown(Math.max(1, Math.round(sessionPlayMsRef.current / 60_000)));
         setBreakDue(true);
       }
     }, 5000);
@@ -376,23 +380,30 @@ export function PlayClient({ regionId }: { regionId: string }) {
       const px = playerPosRef.current.x;
       const py = playerPosRef.current.y;
       const pz = playerPosRef.current.z;
+      const lockedToTracked =
+        Boolean(trackedAnimalId) && tapTargetRef.current?.animalId === trackedAnimalId;
       for (const item of animals) {
+        if (lockedToTracked && item.id !== trackedAnimalId) continue;
         const pos = animalPositionsRef.current[item.id];
         if (!pos) continue;
         const isRiverGround =
           world.terrainMode === "river" && world.habitats[item.id]?.movement === "ground";
-        const range = isRiverGround ? 10.5 : PROXIMITY_OBSERVE;
+        const solidR = solidsRef.current[item.id]?.r ?? 0.9;
+        const range = isRiverGround ? 10.5 : Math.max(PROXIMITY_OBSERVE, solidR + 3.6);
         const d = world.surfaceLocked
           ? Math.hypot(pos[0] - px, pos[2] - pz)
           : Math.hypot(pos[0] - px, pos[1] - py, pos[2] - pz);
         if (d > range) continue;
-        // Prefer tracked animal from map, then riverbank & uncollected animals
         const trackedBonus = trackedAnimalId === item.id ? 6.0 : 0;
         const score = d - trackedBonus - (isRiverGround ? 3.5 : 0) - (collectedIds.has(item.id) ? 0 : 1.0);
         if (score < bestScore) {
           bestScore = score;
           nextNearby = item.id;
         }
+      }
+      if (trackedAnimalId && nextNearby === trackedAnimalId) {
+        tapTargetRef.current = null;
+        setTrackedAnimalId(null);
       }
       if (nextNearby && nextNearby !== prevNearbyRef.current) {
         playSonar();
@@ -428,6 +439,25 @@ export function PlayClient({ regionId }: { regionId: string }) {
     () => animals.find((item) => item.id === trackedAnimalId),
     [animals, trackedAnimalId],
   );
+
+  useEffect(() => {
+    if (!trackedAnimalId || phase !== "explore") {
+      return;
+    }
+    const updateHint = () => {
+      const pos = animalPositionsRef.current[trackedAnimalId];
+      if (!pos) return;
+      const dx = pos[0] - playerPosRef.current.x;
+      const dz = pos[2] - playerPosRef.current.z;
+      const distM = Math.max(1, Math.round(Math.hypot(dx, dz)));
+      const bearing = Math.atan2(dx, dz) - playerYawRef.current;
+      const deg = ((bearing * 180) / Math.PI + 360) % 360;
+      setTargetNavHint({ deg, distM });
+    };
+    updateHint();
+    const timer = window.setInterval(updateHint, 250);
+    return () => window.clearInterval(timer);
+  }, [trackedAnimalId, phase]);
 
   const activeMission = episodeMissions[missionIndex] ?? null;
   const activeMissionLevel: Level = episodeLevels[missionIndex] ?? 1;
@@ -782,7 +812,8 @@ export function PlayClient({ regionId }: { regionId: string }) {
   const regionCollectedCount = animals.filter((animal) => collectedSet.has(animal.id)).length;
   const todayGoal = getDailyGoal(profile.collection);
   const hideFocusedAnimal =
-    phase === "misi" && activeMission?.type === "cari-kamuflase";
+    phase === "misi" &&
+    (activeMission?.type === "cari-kamuflase" || activeMission?.type === "kamuflase");
 
   return (
     <main className="relative h-full w-full overflow-hidden">
@@ -861,7 +892,16 @@ export function PlayClient({ regionId }: { regionId: string }) {
         {phase === "explore" && trackedAnimal ? (
         <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
           <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-foam/40 bg-deep/85 px-3.5 py-1.5 text-xs font-bold text-foam shadow-md backdrop-blur-md">
-            <span>Menuju {trackedAnimal.name}...</span>
+            {targetNavHint ? (
+              <Navigation
+                className="h-3.5 w-3.5 shrink-0 text-sun transition-transform"
+                style={{ transform: `rotate(${Math.round(targetNavHint.deg)}deg)` }}
+              />
+            ) : null}
+            <span>
+              Menuju {trackedAnimal.name}
+              {targetNavHint ? ` (${targetNavHint.distM}m)` : "..."}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -980,7 +1020,16 @@ export function PlayClient({ regionId }: { regionId: string }) {
       {phase === "explore" && trackedAnimal ? (
         <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
           <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-foam/40 bg-deep/85 px-3.5 py-1.5 text-xs font-bold text-foam shadow-md backdrop-blur-md">
-            <span>Menuju {trackedAnimal.name}...</span>
+            {targetNavHint ? (
+              <Navigation
+                className="h-3.5 w-3.5 shrink-0 text-sun transition-transform"
+                style={{ transform: `rotate(${Math.round(targetNavHint.deg)}deg)` }}
+              />
+            ) : null}
+            <span>
+              Menuju {trackedAnimal.name}
+              {targetNavHint ? ` (${targetNavHint.distM}m)` : "..."}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -1224,7 +1273,7 @@ export function PlayClient({ regionId }: { regionId: string }) {
 
       {breakDue && phase === "explore" ? (
         <BreakSheet
-          minutes={profile.session.reminderMinutes}
+          minutes={breakMinutesShown}
           onRest={() => {
             stopAllAudio();
             markBreak();

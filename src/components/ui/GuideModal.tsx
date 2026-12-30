@@ -21,12 +21,12 @@ interface GuideModalProps {
 const GUIDE_ITEMS = [
   {
     Icon: Compass,
-    title: "1. Pilih Umur & Dunia 3D",
+    title: "1. Pilih Umur & Bioma 3D",
     text: "Ada 3 bioma Nusantara (Terumbu Karang, Hutan Tropis, dan Sungai & Rawa) berisi 60 satwa dengan tingkat tantangan yang menyesuaikan umur 3–12 tahun.",
   },
   {
     Icon: Gamepad2,
-    title: "2. Jelajahi Dunia dengan Mudah",
+    title: "2. Jelajahi Alam dengan Mudah",
     text: "Tahan joystick di kiri (atau tombol panah keyboard) untuk bergerak, geser layar untuk memutar kamera, gunakan tombol Naik/Turun saat menyelam atau terbang, dan ketuk Peta di pojok atas untuk langsung menuju satwa.",
   },
   {

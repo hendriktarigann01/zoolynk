@@ -146,7 +146,14 @@ export const WorldMap = memo(function WorldMap({
             );
           })}
           <g transform={`translate(${miniPlayer.mx} ${miniPlayer.my}) rotate(${Math.round(arrowDeg)})`}>
-            <path d="M0 -8 L6 7 L0 3.5 L-6 7 Z" fill="#ffd15c" stroke="#072a3a" strokeWidth="2" />
+            <circle r="10.5" fill="#072a3a" fillOpacity="0.4" />
+            <path
+              d="M0 -9.5 L7 8 L0 4 L-7 8 Z"
+              fill="#ffd15c"
+              stroke="#ffffff"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
           </g>
         </svg>
         <span className="pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border border-ink bg-foam px-2 py-0.5 text-xs font-extrabold leading-none text-ink">
@@ -206,9 +213,12 @@ export const WorldMap = memo(function WorldMap({
 
               {world.zones.map((zone) => {
                 const pt = project(zone.x, zone.z, 160, 160, 136, world.worldRadius);
-                const lx = Math.max(58, Math.min(262, pt.mx));
+                const pillWidth = Math.max(66, zone.name.length * 6.8 + 18);
+                const lx = Math.max(
+                  pillWidth / 2 + 12,
+                  Math.min(320 - pillWidth / 2 - 12, pt.mx),
+                );
                 const ly = Math.max(34, Math.min(286, pt.my));
-                const pillWidth = Math.min(118, Math.max(58, zone.name.length * 6.4 + 14));
                 return (
                   <g key={zone.name} className="pointer-events-none">
                     <rect
@@ -218,7 +228,7 @@ export const WorldMap = memo(function WorldMap({
                       height={18}
                       rx={9}
                       fill="#072a3a"
-                      fillOpacity="0.62"
+                      fillOpacity="0.72"
                     />
                     <text
                       x={lx}
@@ -295,7 +305,7 @@ export const WorldMap = memo(function WorldMap({
               </span>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {sortedAnimals.map((a) => (
                 <button
                   key={a.id}

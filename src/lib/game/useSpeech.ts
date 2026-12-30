@@ -83,12 +83,13 @@ function speakTtsFallback(
   volume: number,
   onDone?: () => void,
 ): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  // Never fall back to a non-Indonesian OS voice (prevents stray English pronunciation)
+  if (!voice || typeof window === "undefined" || !("speechSynthesis" in window)) {
     onDone?.();
     return;
   }
   const utter = new SpeechSynthesisUtterance(text);
-  if (voice) utter.voice = voice;
+  utter.voice = voice;
   utter.lang = "id-ID";
   utter.rate = 0.96;
   utter.volume = volume;

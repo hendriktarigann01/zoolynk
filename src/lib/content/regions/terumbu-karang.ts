@@ -324,7 +324,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
         prompt: "Bantu Kuda Laut memilih jalur aman!",
         options: ["Udang kecil", "Plastik", "Botol kaca", "Batu"],
         answer: "Udang kecil",
-        hint: "Pilih Jalur Aman dan hindari arus deras atau sampah selama 3 langkah.",
+        hint: "Pilih jalur yang tenang dan hindari arus deras atau sampah selama 3 langkah.",
         requires: [],
       },
       {
@@ -405,7 +405,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
         prompt: "Bantu Penyu Hijau memilih jalur aman!",
         options: ["Lamun", "Plastik", "Botol kaca", "Kaleng"],
         answer: "Lamun",
-        hint: "Pilih Jalur Aman dan hindari arus deras atau sampah selama 3 langkah.",
+        hint: "Pilih jalur yang tenang dan hindari arus deras atau sampah selama 3 langkah.",
         requires: [],
       },
       {
@@ -656,7 +656,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
         prompt: "Bantu Pari Manta memilih jalur aman!",
         options: ["Plankton", "Plastik", "Jaring", "Kaleng"],
         answer: "Plankton",
-        hint: "Pilih Jalur Aman dan hindari arus deras atau sampah selama 3 langkah.",
+        hint: "Pilih jalur yang tenang dan hindari arus deras atau sampah selama 3 langkah.",
         requires: [],
       },
       {
@@ -737,7 +737,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
         prompt: "Bantu Lumba-lumba memilih jalur aman!",
         options: ["Ikan kecil", "Plastik", "Jaring", "Kaleng"],
         answer: "Ikan kecil",
-        hint: "Pilih Jalur Aman dan hindari arus deras atau sampah selama 3 langkah.",
+        hint: "Pilih jalur yang tenang dan hindari arus deras atau sampah selama 3 langkah.",
         requires: [],
       },
       {
@@ -907,7 +907,7 @@ export const REGION_TERUMBU_ANIMALS: Animal[] = [
         prompt: "Bantu Hiu Paus memilih jalur aman!",
         options: ["Plankton", "Plastik", "Kaleng", "Jaring"],
         answer: "Plankton",
-        hint: "Pilih Jalur Aman dan hindari arus deras atau sampah selama 3 langkah.",
+        hint: "Pilih jalur yang tenang dan hindari arus deras atau sampah selama 3 langkah.",
         requires: [],
       },
       {

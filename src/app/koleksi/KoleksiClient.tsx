@@ -53,6 +53,7 @@ export function KoleksiClient() {
   const [selectedAnimal, setSelectedAnimal] = useState<Animal | null>(null);
   const { speak, stop, speaking } = useSpeech(selectedAnimal?.regionId ?? "terumbu-karang");
   const { playAnimalCall } = useSfx(true, audioSettings.voiceVolume);
+  const [speakingBeatId, setSpeakingBeatId] = useState<string | null>(null);
   const [callPlaying, setCallPlaying] = useState(false);
   const callTimerRef = useRef<number | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false);
@@ -85,6 +86,7 @@ export function KoleksiClient() {
       window.clearTimeout(callTimerRef.current);
       callTimerRef.current = null;
     }
+    setSpeakingBeatId(null);
     setCallPlaying(false);
     setSelectedAnimal(null);
   }, [stop]);
@@ -425,31 +427,42 @@ export function KoleksiClient() {
                 <p className="text-sm font-extrabold text-ink">
                   Cerita Hewan ({selectedAnimal.story.length} bagian)
                 </p>
-                {selectedAnimal.story.map((beat, idx) => (
-                  <div
-                    key={beat.id}
-                    className="rounded-2xl border-2 border-ink bg-white p-3"
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-coral">
-                        {idx + 1}/{selectedAnimal.story?.length} · {beat.title}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => (speaking ? stop() : speak(beat.text, { force: true }))}
-                        className="flex items-center gap-1 rounded-full border border-ink bg-foam px-2.5 py-0.5 text-xs font-bold"
-                      >
-                        {speaking ? (
-                          <Square className="h-3 w-3 fill-current" />
-                        ) : (
-                          <Volume2 className="h-3 w-3" />
-                        )}
-                        <span>{speaking ? "Berhenti" : "Dengar"}</span>
-                      </button>
+                {selectedAnimal.story.map((beat, idx) => {
+                  const isBeatSpeaking = speaking && speakingBeatId === beat.id;
+                  return (
+                    <div
+                      key={beat.id}
+                      className="rounded-2xl border-2 border-ink bg-white p-3"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <p className="text-xs font-extrabold text-coral">
+                          {idx + 1}/{selectedAnimal.story?.length} · {beat.title}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isBeatSpeaking) {
+                              stop();
+                              setSpeakingBeatId(null);
+                            } else {
+                              setSpeakingBeatId(beat.id);
+                              speak(beat.text, { force: true });
+                            }
+                          }}
+                          className="flex items-center gap-1 rounded-full border border-ink bg-foam px-2.5 py-0.5 text-xs font-bold"
+                        >
+                          {isBeatSpeaking ? (
+                            <Square className="h-3 w-3 fill-current" />
+                          ) : (
+                            <Volume2 className="h-3 w-3" />
+                          )}
+                          <span>{isBeatSpeaking ? "Berhenti" : "Dengar"}</span>
+                        </button>
+                      </div>
+                      <p className="text-sm font-medium leading-snug text-deep/90">{beat.text}</p>
                     </div>
-                    <p className="text-sm font-medium leading-snug text-deep/90">{beat.text}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : null}
 

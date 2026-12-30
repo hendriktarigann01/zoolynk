@@ -30,7 +30,6 @@ const REGION_HAZARDS: Record<string, readonly [string, string, string]> = {
 export function TrailGuideMission({
   mission,
   regionId,
-  hintShown,
   onAnswer,
   onWrongAttempt,
 }: MissionViewProps) {
@@ -71,7 +70,7 @@ export function TrailGuideMission({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-deep/10 px-3 py-2 text-xs font-extrabold text-deep">
-        <span>Ikuti jalur aman!</span>
+        <span>Pilih jalur terbaik!</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-ink">
           <Footprints className="h-3.5 w-3.5" />
           Langkah {Math.min(step + 1, TOTAL_STEPS)}/{TOTAL_STEPS}
@@ -112,11 +111,7 @@ export function TrailGuideMission({
             key={`${step}-${tile.slot}`}
             type="button"
             onClick={() => handleStep(tile.isSafe)}
-            className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-2 text-xs font-extrabold shadow-[0_4px_0_0_var(--color-ink)] transition active:scale-95 ${
-              tile.isSafe && hintShown
-                ? "border-sun bg-sun/35 text-ink ring-2 ring-coral"
-                : "border-ink bg-white text-ink"
-            }`}
+            className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-ink bg-white px-2 py-2 text-xs font-extrabold text-ink shadow-[0_4px_0_0_var(--color-ink)] transition active:scale-95"
           >
             <Compass className="h-6 w-6 text-sea" />
             <span className="line-clamp-2 text-center type-caption leading-tight">{tile.label}</span>

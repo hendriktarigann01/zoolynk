@@ -130,8 +130,13 @@ export const ExplorerVehicle = memo(function ExplorerVehicle({
         const dz = targetZ - pos.z;
         const dist = Math.hypot(dx, dz);
         const dyTarget = targetY === undefined ? 0 : targetY - pos.y;
-        const stopDist = tap.animalId ? 2.4 : 0.75;
-        if (dist < stopDist && (world.surfaceLocked || Math.abs(dyTarget) < 1.2)) {
+        const targetSolidR = tap.animalId ? (solidsRef.current[tap.animalId]?.r ?? 1.0) : 0;
+        const stopDist = tap.animalId ? Math.max(2.6, targetSolidR + VEHICLE_RADIUS + 1.4) : 0.75;
+        const verticalTolerance = tap.animalId ? Math.max(1.8, targetSolidR * 0.7) : 1.2;
+        if (dist < stopDist && (world.surfaceLocked || Math.abs(dyTarget) < verticalTolerance)) {
+          if (tap.animalId && dist > 0.2) {
+            playerYawRef.current = Math.atan2(dx, dz);
+          }
           tapTargetRef.current = null;
           onArrivedTarget?.();
         } else {
